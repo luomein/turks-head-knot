@@ -1,0 +1,73 @@
+export const limits = { leads: 24, bights: 30 };
+
+function gcd(a, b) {
+  while (b) [a, b] = [b, a % b];
+  return a;
+}
+
+export function validate(leads, bights) {
+  for (const [name, value] of Object.entries({ leads, bights })) {
+    if (!Number.isSafeInteger(value) || value < 1) {
+      return { field: name, message: `Enter a positive whole number for ${name}.` };
+    }
+  }
+  const strands = gcd(leads, bights);
+  if (strands > 1) {
+    return { message: `${leads} leads and ${bights} bights share a common divisor of ${strands}. This pattern needs ${strands} strands. Choose counts with a greatest common divisor of 1 for a single strand.` };
+  }
+  for (const [name, value] of Object.entries({ leads, bights })) {
+    if (value > limits[name]) {
+      return { field: name, message: `This single-strand pattern exceeds the diagram limit of ${limits[name]} ${name}.` };
+    }
+  }
+  return null;
+}
+
+const palette = ['#2468b2', '#b65a21', '#20805c', '#774bad', '#b33350', '#917014'];
+
+export function generateKnot(leads, bights, direction) {
+  const error = validate(leads, bights);
+  if (error) throw new RangeError(error.message);
+
+  const ticks = 2 * leads * bights;
+  const orientation = direction === 'clockwise' ? 1 : -1;
+  const tau = Math.PI * 2;
+  const visits = [];
+  const runs = Array.from({ length: 2 * bights }, (_, index) => {
+    // The outer turns are staggered by half a slot when leads is odd.
+    const angleIndex = index * leads;
+    const label = `${index % 2 ? 'B' : 'A'}${Math.floor((angleIndex % (2 * bights)) / 2) + 1}`;
+    const color = index < palette.length ? palette[index] :
+      `hsl(${(index - palette.length) * 137.508 % 360} 67% ${index % 2 ? 34 : 58}%)`;
+    return { label, color, start: index * leads, visits: [] };
+  });
+
+  for (let tick = 1; tick < ticks; tick += 1) {
+    if (tick % leads === 0) continue;
+    // Equal angle requires a difference divisible by 2*bights.
+    // Equal radius on opposite slopes requires a sum divisible by 2*leads.
+    let partner = (tick + 2 * bights) % ticks;
+    while ((tick + partner) % (2 * leads) !== 0) {
+      partner = (partner + 2 * bights) % ticks;
+    }
+    const run = Math.floor(tick / leads);
+    const over = visits.length % 2 === 0;
+    const visit = { tick, partner, run, over, instruction: partner > tick ? '·' : over ? 'O' : 'U' };
+    visits.push(visit);
+    runs[run].visits.push(visit);
+  }
+
+  for (const [index, run] of runs.entries()) {
+    run.end = run.start + leads;
+    run.to = runs[(index + 1) % runs.length].label;
+  }
+
+  function point(tick) {
+    const t = tau * tick / ticks;
+    const radius = 156 - 81 * Math.cos(bights * t);
+    const angle = orientation * leads * t;
+    return { x: radius * Math.sin(angle), y: -radius * Math.cos(angle), angle };
+  }
+
+  return { leads, bights, ticks, point, visits, runs };
+}

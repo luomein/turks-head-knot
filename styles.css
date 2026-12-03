@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #202b28;
+  background: #f5f3eb;
+  --paper: #fffdf7;
+  --rule: #deded2;
+  --muted: #52605a;
+  --ink: #183e35;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 2rem, 72rem); margin: auto; }
+.intro { padding: clamp(2rem, 5vw, 4rem) 0 1.5rem; }
+h1, h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; color: var(--ink); }
+h1 { font-size: clamp(2.35rem, 6vw, 4.4rem); letter-spacing: -.055em; line-height: 1; }
+h2 { font-size: 1.7rem; letter-spacing: -.03em; }
+p { margin: .65rem 0 0; line-height: 1.5; color: var(--muted); }
+form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; padding: 1rem; border-block: 1px solid var(--rule); }
+label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 650; }
+input, select, button { font: inherit; }
+input, select, form button { min-height: 2.75rem; border: 1px solid #a9b2a8; border-radius: .4rem; padding: .5rem .7rem; }
+input, select { background: var(--paper); color: inherit; }
+input { width: 5.5rem; }
+form button { padding-inline: 1rem; background: var(--ink); border-color: var(--ink); color: white; cursor: pointer; }
+:focus-visible { outline: 3px solid #2468b2; outline-offset: 3px; }
+#error { padding: .65rem .9rem; background: #fbe7df; color: #842d1b; border-radius: .4rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+.diagram, .instructions { min-width: 0; border: 1px solid var(--rule); background: var(--paper); border-radius: .7rem; overflow: hidden; }
+.panel-heading, .key { padding: 1rem 1.2rem; }
+.panel-heading p { font-size: .93rem; }
+#diagram { overflow: auto; }
+#diagram svg { width: 100%; display: block; max-height: 42rem; margin: auto; }
+#diagram text { fill: #202b28; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
+#diagram .run.muted { opacity: .18; }
+.key { margin: 0; border-top: 1px solid var(--rule); font-size: .88rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .94rem; }
+th, td { padding: .6rem .85rem; border-top: 1px solid var(--rule); vertical-align: middle; }
+th { background: #eeefe6; font-weight: 650; }
+td:nth-child(2) { min-width: 8rem; }
+.run-button { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid transparent; border-radius: .25rem; padding: .3rem; background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+.run-button:hover, .run-button[aria-pressed="true"] { border-color: #a9b2a8; background: #eeefe6; }
+.swatch { width: .8rem; height: .65rem; border-radius: .2rem; }
+.crossings { font: 600 .96rem/1.7 ui-monospace, monospace; }
+footer { padding: 1.3rem 0 2rem; font-size: .85rem; }
+footer a { color: var(--muted); }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  form { padding-inline: 0; }
+}
+#pin, .tile-heading button {
+  margin-top: .65rem;
+  padding: .4rem .7rem;
+  border: 1px solid #a9b2a8;
+  border-radius: .35rem;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+#pin:hover, .tile-heading button:hover { background: #eeefe6; }
+.workspace { margin-top: 1.5rem; border: 1px solid var(--rule); background: var(--paper); border-radius: .7rem; }
+.workspace form { margin-inline: 1.2rem; padding-inline: 0; }
+.workspace-status { padding: 0 1.2rem; }
+.workspace-scroll { overflow-x: auto; padding: 1rem 1.2rem 1.2rem; }
+#workspace-grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(13rem, 1fr)); gap: .8rem; }
+.workspace-tile { min-width: 0; min-height: 9rem; border: 1px solid var(--rule); border-radius: .45rem; overflow: auto; }
+.workspace-tile.empty { border-style: dashed; }
+.workspace-tile svg { width: 100%; display: block; }
+.workspace-tile text { fill: #202b28; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
+.tile-heading { padding: .7rem .7rem 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem; }
+.tile-heading h3 { font-size: .95rem; margin: 0; }
+.tile-heading button { font-size: .8rem; margin: 0; }
+.workspace-tile p { padding-inline: .7rem; margin-top: .25rem; font-size: .85rem; }

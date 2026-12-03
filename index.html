@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Draw a flat Turk’s head knot and generate single-strand tying instructions.">
+  <title>Turk’s Head Knot Generator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <h1>Turk’s Head Knot Generator</h1>
+      <p>Draw a flat knot and follow the cord one run at a time.</p>
+    </header>
+    <form id="knot-form" novalidate>
+      <label>Leads <input name="leads" type="number" min="1" max="24" step="1" value="4" required></label>
+      <label>Bights <input name="bights" type="number" min="1" max="30" step="1" value="3" required></label>
+      <label>Direction <select name="direction"><option value="counterclockwise">Counterclockwise</option><option value="clockwise">Clockwise</option></select></label>
+      <button type="submit">Generate knot</button>
+    </form>
+    <p id="error" role="alert" hidden></p>
+    <section id="results" hidden>
+      <div class="layout">
+        <section class="diagram" aria-labelledby="diagram-title">
+          <div class="panel-heading">
+            <h2 id="diagram-title">Knot diagram</h2>
+            <p id="summary" aria-live="polite"></p>
+            <button type="button" id="pin">Pin to workspace</button>
+          </div>
+          <div id="diagram"></div>
+          <p class="key">A marks inner turns. B marks outer turns.</p>
+        </section>
+        <section class="instructions" aria-labelledby="instructions-title">
+          <div class="panel-heading">
+            <h2 id="instructions-title">Tying instructions</h2>
+            <p>Start at A1. Read each run from left to right. Select a run to highlight it on the diagram.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Run</th><th scope="col">Crossings</th></tr></thead>
+              <tbody id="runs"></tbody>
+            </table>
+          </div>
+          <p class="key"><b>O</b> Over · <b>U</b> Under · <b>·</b> Cord goes here on a later run</p>
+        </section>
+      </div>
+    </section>
+    <section class="workspace" aria-labelledby="workspace-title">
+      <div class="panel-heading">
+        <h2 id="workspace-title">Comparison workspace</h2>
+      </div>
+      <form id="grid-form" aria-label="Workspace dimensions" novalidate>
+        <label>Columns <input name="columns" type="number" min="1" max="8" value="2" required></label>
+        <label>Rows <input name="rows" type="number" min="1" max="8" value="2" required></label>
+        <button type="submit">Resize grid</button>
+      </form>
+      <p id="workspace-status" class="workspace-status" aria-live="polite"></p>
+      <div class="workspace-scroll"><div id="workspace-grid"></div></div>
+    </section>
+    <footer><a href="https://www.mi.sanu.ac.rs/vismath/pennock1/index.html">Flat Turk’s head knot geometry by Skip Pennock</a></footer>
+  </main>
+</body>
+</html>

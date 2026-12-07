@@ -86,6 +86,7 @@ function render(knot, direction) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'run-button';
+    button.dataset.trailEvent = 'select-run';
     button.setAttribute('aria-pressed', 'false');
     const swatch = document.createElement('span');
     swatch.className = 'swatch';
@@ -165,6 +166,7 @@ function renderWorkspace(message = '') {
     const title = document.createElement('h3');
     title.textContent = `${pin.leads} leads · ${pin.bights} bights`;
     const remove = document.createElement('button');
+    remove.dataset.trailEvent = 'remove-pinned-knot';
     remove.type = 'button';
     remove.textContent = 'Remove';
     remove.setAttribute('aria-label', `Remove ${title.textContent}, ${pin.direction}`);

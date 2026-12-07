@@ -1,0 +1,55 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Prepare website
+        env:
+          TRACK_ENDPOINT: ${{ vars.TRACK_ENDPOINT }}
+        run: |
+          mkdir _site
+          cp app.mjs index.html knot.mjs styles.css tracker.js _site/
+          python3 - <<'PY'
+          from html import escape
+          import os
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          endpoint = os.environ.get("TRACK_ENDPOINT", "").strip()
+          url = urlsplit(endpoint)
+          if url.scheme != "https" or not url.hostname or url.username or url.password or url.fragment:
+              raise SystemExit("Set TRACK_ENDPOINT to an HTTPS collector URL in the github-pages environment.")
+
+          page = Path("_site/index.html")
+          html = page.read_text(encoding="utf-8")
+          placeholder = 'data-endpoint=""'
+          if html.count(placeholder) != 1:
+              raise SystemExit("Expected one empty data-endpoint in index.html.")
+          page.write_text(html.replace(placeholder, f'data-endpoint="{escape(endpoint, quote=True)}"'), encoding="utf-8")
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+

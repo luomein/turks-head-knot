@@ -1,6 +1,20 @@
 (function tracker() {
   const {endpoint, site} = document.currentScript.dataset;
   if (!endpoint || !site) return;
+  let visitor = null;
+  try {
+    const key = 'trail-visitor:' + site;
+    const stored = localStorage.getItem(key);
+    if (stored && /^[a-f0-9-]{36}$/i.test(stored)) {
+      visitor = stored;
+    } else {
+      const id = crypto.randomUUID();
+      localStorage.setItem(key, id);
+      visitor = id;
+    }
+  } catch {
+    // Events can still be grouped by session without persistent browser storage.
+  }
   let state;
   const storageKey = 'trail-session:' + site;
   try { state = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
@@ -16,7 +30,7 @@
       if (ref.origin !== location.origin) source = ref.hostname;
     } catch {}
     const payload = JSON.stringify({
-      id: crypto.randomUUID(), site, session: state.id, seq: state.seq,
+      id: crypto.randomUUID(), site, session: state.id, visitor, seq: state.seq,
       kind, path: location.pathname, target, source,
       device: matchMedia('(pointer: coarse)').matches ? 'Touch' : 'Other'
     });

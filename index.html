@@ -33,10 +33,28 @@
           <div id="diagram"></div>
           <p class="key">A marks inner turns. B marks outer turns.</p>
         </section>
+        <section class="diagram" aria-labelledby="diagram-3d-title">
+          <div class="panel-heading">
+            <h2 id="diagram-3d-title">3D knot</h2>
+          </div>
+          <canvas id="knot-3d" role="img" aria-label="Three-dimensional knot with colored runs matching the tying instructions"></canvas>
+          <div class="knot-3d-controls">
+            <label>Tilt from top view
+              <input id="knot-tilt" type="range" min="0" max="90" value="35">
+            </label>
+            <label>Step
+              <input id="knot-step" type="range" min="0" value="0">
+            </label>
+            <div class="knot-playback">
+              <button id="knot-play" type="button">Play</button>
+              <output id="knot-step-label" for="knot-step" aria-live="off"></output>
+            </div>
+          </div>
+        </section>
         <section class="instructions" aria-labelledby="instructions-title">
           <div class="panel-heading">
             <h2 id="instructions-title">Tying instructions</h2>
-            <p>Start at A1. Read each run from left to right. Select a run to highlight it on the diagram.</p>
+            <p>Start at A1. Read each run from left to right. Select a run to highlight it in both diagrams.</p>
           </div>
           <div class="table-wrap">
             <table>

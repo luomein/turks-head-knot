@@ -6,6 +6,7 @@ const table = document.querySelector('#runs');
 const results = document.querySelector('#results');
 const error = document.querySelector('#error');
 const summary = document.querySelector('#summary');
+const preview = createKnotPreview();
 const svgNamespace = 'http://www.w3.org/2000/svg';
 
 function svgElement(name, attributes, parent) {
@@ -75,7 +76,166 @@ function renderDiagram(knot, container = diagram) {
   return cords;
 }
 
+function createKnotPreview() {
+  const canvas = document.querySelector('#knot-3d');
+  const context = canvas.getContext('2d');
+  const tilt = document.querySelector('#knot-tilt');
+  const slider = document.querySelector('#knot-step');
+  const play = document.querySelector('#knot-play');
+  const status = document.querySelector('#knot-step-label');
+  let runs = [];
+  let mesh = [];
+  let step = 0;
+  let selected = -1;
+  let timer;
+
+  function draw() {
+    const width = canvas.clientWidth;
+    if (!context || !width) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pixels = Math.round(width * dpr);
+    if (canvas.width !== pixels || canvas.height !== pixels) {
+      canvas.width = canvas.height = pixels;
+    }
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.clearRect(0, 0, width, width);
+    const angle = Number(tilt.value) * Math.PI / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const scale = width / 525;
+    const faces = [];
+
+    for (const strip of mesh) {
+      if (strip.run >= step) break;
+      const project = ({ x, y, z }) => ({
+        x: width / 2 + scale * x,
+        y: width / 2 + scale * (y * cos + z * sin),
+        depth: -y * sin + z * cos
+      });
+      const left = strip.left.map(project);
+      const right = strip.right.map(project);
+      for (let side = 0; side < left.length; side++) {
+        const next = (side + 1) % left.length;
+        const vertices = [left[side], left[next], right[next], right[side]];
+        const depth = (vertices[0].depth + vertices[2].depth) / 2;
+        const light = Math.sin((side + .5) * 2 * Math.PI / left.length + angle);
+        faces.push({ vertices, depth, light, run: strip.run });
+      }
+    }
+
+    faces.sort((a, b) => a.depth - b.depth);
+    const shades = runs.map(run => ({
+      light: `color-mix(in srgb, ${run.color} 84%, white)`,
+      mid: run.color,
+      dark: `color-mix(in srgb, ${run.color} 72%, #28312f)`
+    }));
+    context.lineWidth = .45;
+    for (const { vertices, light, run } of faces) {
+      const colors = shades[run];
+      const color = light > .35 ? colors.light : light < -.35 ? colors.dark : colors.mid;
+      context.globalAlpha = selected === -1 || selected === run ? 1 : .2;
+      context.beginPath();
+      context.moveTo(vertices[0].x, vertices[0].y);
+      for (const vertex of vertices.slice(1)) context.lineTo(vertex.x, vertex.y);
+      context.closePath();
+      context.fillStyle = context.strokeStyle = color;
+      context.fill();
+      context.stroke();
+    }
+    context.globalAlpha = 1;
+  }
+
+  function showStep(value) {
+    step = value;
+    slider.value = value;
+    const run = runs[value - 1];
+    const label = run ? ` · ${run.label} → ${run.to}` : ' · Start';
+    status.value = `${value} of ${runs.length}${label}`;
+    slider.setAttribute('aria-valuetext', status.value);
+    draw();
+  }
+
+  function pause() {
+    clearInterval(timer);
+    timer = undefined;
+    play.textContent = 'Play';
+  }
+
+  play.addEventListener('click', () => {
+    if (timer !== undefined) {
+      pause();
+      return;
+    }
+    if (step === runs.length) showStep(0);
+    play.textContent = 'Pause';
+    timer = setInterval(() => {
+      showStep(step + 1);
+      if (step === runs.length) pause();
+    }, 750);
+  });
+  slider.addEventListener('input', () => {
+    pause();
+    showStep(Number(slider.value));
+  });
+  tilt.addEventListener('input', draw);
+  new ResizeObserver(draw).observe(canvas);
+
+  function load(knot) {
+    pause();
+    runs = knot.runs;
+    selected = -1;
+    slider.max = runs.length;
+    mesh = buildKnotMesh(knot);
+    showStep(runs.length);
+  }
+
+  function highlight(run) {
+    selected = run;
+    draw();
+  }
+
+  return { load, highlight, pause };
+}
+
+function buildKnotMesh({ point, leads, runs }) {
+  const sides = 8;
+  const intervals = Math.max(72, leads * 10);
+  const radius = Math.min(5.5, 48 / leads, 96 / runs.length);
+  function height(tick) {
+    // At every crossing tick, this sign matches the flat diagram's over visit.
+    return -17 * Math.sin(Math.PI * tick / leads) * Math.cos(Math.PI * tick);
+  }
+
+  const strips = [];
+  for (const [index, run] of runs.entries()) {
+    const rings = Array.from({ length: intervals + 1 }, (_, i) => {
+      const tick = run.start + (run.end - run.start) * i / intervals;
+      const { x, y } = point(tick);
+      const z = height(tick);
+      const { x: dx, y: dy } = tangent(point, tick);
+      const horizontal = Math.hypot(dx, dy);
+      const dz = (height(tick + .001) - height(tick - .001)) / .002;
+      const speed = Math.hypot(horizontal, dz);
+      return Array.from({ length: sides }, (_, side) => {
+        const angle = 2 * Math.PI * side / sides;
+        const normal = radius * Math.cos(angle) / horizontal;
+        const binormal = radius * Math.sin(angle) / speed;
+        return {
+          x: x - normal * dy - binormal * dz * dx / horizontal,
+          y: y + normal * dx - binormal * dz * dy / horizontal,
+          z: z + binormal * horizontal
+        };
+      });
+    });
+    for (let i = 0; i < intervals; i++) {
+      strips.push({ left: rings[i], right: rings[i + 1], run: index });
+    }
+  }
+  return strips;
+}
+
 function render(knot, direction) {
+  preview.load(knot);
   diagram.replaceChildren();
   table.replaceChildren();
   const cords = renderDiagram(knot);
@@ -100,6 +260,7 @@ function render(knot, direction) {
     button.addEventListener('click', () => {
       selected = selected === index ? -1 : index;
       cords.forEach((cord, i) => cord.classList.toggle('muted', selected !== -1 && i !== selected));
+      preview.highlight(selected);
       buttons.forEach((control, i) => control.setAttribute('aria-pressed', String(i === selected)));
     });
     return button;
@@ -113,6 +274,7 @@ function generate() {
   error.hidden = !issue;
   error.textContent = issue?.message ?? '';
   results.hidden = Boolean(issue);
+  if (issue) preview.pause();
   for (const field of [leads, bights]) {
     if (issue && (!issue.field || issue.field === field.name)) field.setAttribute('aria-invalid', 'true');
     else field.removeAttribute('aria-invalid');

@@ -205,6 +205,42 @@ function createKnotPreview() {
       context.stroke();
     }
     context.globalAlpha = 1;
+    drawTurnLabels(width);
+  }
+
+  function drawTurnLabels(width) {
+    if (!step) return;
+    const fontSize = runs.length > 20 ? 10 : 12;
+    context.font = `600 ${fontSize}px system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.lineJoin = 'round';
+    for (let i = 0; i <= step && i < runs.length; i++) {
+      // During playback, the last turn belongs to the endpoint just laid.
+      const point = i === step ? strands[i - 1].at(-1) : strands[i][0];
+      const p = project(point.angle, point.r, height * point.level);
+      if (p.depth < cylinderDepth(ray(p.x, p.y))) continue;
+      const label = runs[i].label;
+      const pad = context.measureText(label).width / 2 + 3;
+      const x = Math.max(pad, Math.min(width - pad, p.x));
+      const y = Math.max(fontSize, Math.min(width - fontSize, p.y + (i % 2 ? -1 : 1) * (fontSize + 2)));
+      context.beginPath();
+      context.moveTo(p.x, p.y);
+      context.lineTo(x, y);
+      context.strokeStyle = '#28312f';
+      context.lineWidth = 1;
+      context.stroke();
+      context.beginPath();
+      context.arc(p.x, p.y, 2.2, 0, tau);
+      context.fillStyle = '#fffdf7';
+      context.fill();
+      context.stroke();
+      context.lineWidth = 3;
+      context.strokeStyle = '#fffdf7';
+      context.strokeText(label, x, y);
+      context.fillStyle = '#202b28';
+      context.fillText(label, x, y);
+    }
   }
 
   function position(event) {

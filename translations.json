@@ -103,8 +103,8 @@
     "zh-TW": {
       "name": "繁體中文",
       "site": {
-        "title": "Turk’s Head Knot (土耳其頭結、編織手環)產生器",
-        "description": "",
+        "title": "編織環產生器",
+        "description": "英文繩結名稱：Turk’s Head Knot (土耳其頭結)",
         "intro": "",
         "geometryCredit": "平面土耳其頭結幾何模型由 Skip Pennock 提出",
         "language": "語言"
@@ -146,8 +146,8 @@
         "help": "從 A1 開始，由左至右讀取每段的交叉順序。選取任一段，即可在兩個圖示中標示該段。",
         "run": "繩段",
         "crossings": "交叉順序",
-        "over": "從上方跨過",
-        "under": "從下方穿過",
+        "over": "從上方跨過（壓）",
+        "under": "從下方穿過（挑）",
         "crossLater": "目前尚無交叉點，後續繩段才會經過此處",
         "noCrossings": "無"
       },
@@ -158,7 +158,7 @@
         "columns": "欄數",
         "rows": "列數",
         "resize": "調整格線",
-        "knotTitle": "{leads} 圈 · {bights} 個折返",
+        "knotTitle": "{leads} 圈 · {bights} 個反折點",
         "removeKnot": "移除 {title}（{direction}）",
         "slotsFilled": "已使用 {pins} 格，共 {capacity} 格。",
         "invalidDimensions": "欄數與列數請輸入 1 到 8 的整數。",

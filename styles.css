@@ -34,6 +34,9 @@ form button { padding-inline: 1rem; background: var(--ink); border-color: var(--
 #diagram text { fill: #202b28; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
 #diagram .run.muted { opacity: .18; }
 .key { margin: 0; border-top: 1px solid var(--rule); font-size: .88rem; }
+.crossing-key { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .4rem; color: var(--muted); }
+.crossing-key dt { text-align: center; font-weight: 700; }
+.crossing-key dd { margin: 0; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: .94rem; }
 th, td { padding: .6rem .85rem; border-top: 1px solid var(--rule); vertical-align: middle; }

@@ -110,3 +110,10 @@ footer a { color: var(--muted); }
 .snapshot-card a { color: var(--ink); width: fit-content; }
 
 .snapshot-actions { display: flex; gap: .5rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+.locale-controls { display: flex; flex-wrap: wrap; gap: .75rem 1rem; margin-bottom: 1rem; }
+#craft-glossary { margin: 0 0 1rem; }
+#craft-terms { display: grid; gap: .4rem; margin: .8rem 0 0; }
+#craft-terms dt { font-weight: 650; }
+#craft-terms dd { margin: 0 0 .5rem; color: var(--muted); }
+#craft-terms a { color: var(--ink); }

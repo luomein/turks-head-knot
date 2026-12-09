@@ -1,4 +1,78 @@
-import { generateKnot, validate } from './knot.mjs?v=snapshot-album-1';
+import { generateKnot, validate } from './knot.mjs?v=locale-1';
+
+const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
+const languageSelect = document.querySelector('#site-language');
+const cultureSelect = document.querySelector('#site-culture');
+const settingsKey = 'turks-head-language-settings';
+let settings = {};
+try {
+  settings = JSON.parse(localStorage.getItem(settingsKey)) ?? {};
+} catch {
+  // The selectors still work without browser storage.
+}
+let locale = Object.hasOwn(dictionary.locales, settings.locale) ? settings.locale : dictionary.defaultLocale;
+let culture = Object.hasOwn(dictionary.cultures, settings.culture) ? settings.culture : dictionary.defaultCulture;
+
+function t(key, values = {}) {
+  const lookup = language => key.split('.').reduce((entry, part) => entry?.[part], dictionary.locales[language]);
+  const template = lookup(locale) ?? lookup(dictionary.defaultLocale) ?? key;
+  return template.replace(/\{(\w+)\}/g, (placeholder, name) => values[name] ?? placeholder);
+}
+
+function directionName(direction) {
+  return t(`generator.${direction}`);
+}
+
+function localValue(values, fallback = dictionary.defaultLocale) {
+  return values?.[locale] ?? values?.[fallback] ?? values?.[dictionary.defaultLocale] ?? '';
+}
+
+function applyLanguage() {
+  document.documentElement.lang = locale;
+  for (const [attribute, target] of [['i18n', null], ['i18nLabel', 'aria-label'], ['i18nContent', 'content']]) {
+    const selector = attribute.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+    for (const element of document.querySelectorAll(`[data-${selector}]`)) {
+      const message = t(element.dataset[attribute]);
+      if (target) element.setAttribute(target, message);
+      else element.textContent = message;
+    }
+  }
+  for (const option of cultureSelect.options) option.textContent = localValue(dictionary.cultures[option.value].displayNames);
+}
+
+function renderGlossary() {
+  const profile = dictionary.cultures[culture];
+  const glossary = document.querySelector('#craft-glossary');
+  const termsList = document.querySelector('#craft-terms');
+  document.querySelector('#craft-variety').textContent = localValue(profile.variety, profile.fallbackLocale);
+  termsList.replaceChildren();
+  for (const entry of Object.values(profile.terms)) {
+    const term = entry.status === 'attested-in-example' ? entry.example : entry.term;
+    if (!term || !['reviewed', 'attested-in-example'].includes(entry.status)) continue;
+    const title = document.createElement('dt');
+    title.textContent = term;
+    title.lang = profile.languageTag;
+    const description = document.createElement('dd');
+    description.textContent = localValue(entry.status === 'attested-in-example' ? entry.exampleGlosses : entry.glosses, profile.fallbackLocale);
+    if (entry.source && /^https:\/\//.test(entry.source.url)) {
+      const link = document.createElement('a');
+      link.href = entry.source.url;
+      link.textContent = t('culture.source');
+      link.title = entry.source.title;
+      description.append(' · ', link);
+    }
+    termsList.append(title, description);
+  }
+  glossary.hidden = !termsList.children.length;
+}
+
+function saveLanguageSettings() {
+  try {
+    localStorage.setItem(settingsKey, JSON.stringify({ locale, culture }));
+  } catch {
+    // The active settings remain available until the page is closed.
+  }
+}
 
 const form = document.querySelector('#knot-form');
 const diagram = document.querySelector('#diagram');
@@ -34,7 +108,7 @@ function renderDiagram(knot, container = diagram) {
   const { point, leads, bights, runs } = knot;
   const svg = svgElement('svg', {
     viewBox: '-282 -282 564 564', role: 'img',
-    'aria-label': `Flat ${leads}-lead, ${bights}-bight Turk’s head diagram`
+    'aria-label': t('flat.accessibleLabel', { leads, bights })
   }, container);
   svg.style.minWidth = bights > 14 ? '560px' : '0';
   const width = Math.min(9, 75 / Math.max(leads, bights));
@@ -359,7 +433,7 @@ function createKnotPreview() {
     step = value;
     slider.value = value;
     const run = runs[value - 1];
-    status.value = `${value} of ${runs.length} · ${run ? `${run.label} → ${run.to}` : 'Start'}`;
+    status.value = t('cylinder.stepStatus', { step: value, total: runs.length, run: run ? `${run.label} → ${run.to}` : t('cylinder.start') });
     slider.setAttribute('aria-valuetext', status.value);
     draw();
   }
@@ -367,7 +441,7 @@ function createKnotPreview() {
   function pause() {
     clearInterval(timer);
     timer = undefined;
-    play.textContent = 'Play';
+    play.textContent = t('cylinder.play');
   }
 
   play.addEventListener('click', () => {
@@ -376,7 +450,7 @@ function createKnotPreview() {
       return;
     }
     if (step === runs.length) showStep(0);
-    play.textContent = 'Pause';
+    play.textContent = t('cylinder.pause');
     timer = setInterval(() => {
       showStep(step + 1);
       if (step === runs.length) pause();
@@ -421,7 +495,10 @@ function createKnotPreview() {
     draw();
   }
 
-  return { load, highlight, pause };
+  return { load, highlight, pause, localize() {
+    play.textContent = t(timer === undefined ? 'cylinder.play' : 'cylinder.pause');
+    showStep(step);
+  } };
 }
 
 function buildSnapshotPdf(snapshots) {
@@ -485,26 +562,26 @@ function createSnapshotAlbum() {
   function updateStatus(message) {
     exportButton.disabled = !selected.size;
     status.textContent = message ?? (snapshots.length
-      ? `${snapshots.length} saved · ${selected.size} selected`
-      : 'No snapshots yet.');
+      ? t('album.selectionStatus', { saved: snapshots.length, selected: selected.size })
+      : t('album.empty'));
   }
 
   function show(snapshot, index) {
     const figure = document.createElement('figure');
     figure.className = 'snapshot-card';
     const image = document.createElement('img');
-    const title = `${snapshot.leads}L × ${snapshot.bights}B · ${snapshot.direction}`;
+    const title = t('album.snapshotTitle', { ...snapshot, direction: directionName(snapshot.direction) });
     image.src = snapshot.image;
     image.width = image.height = snapshot.size;
     image.loading = 'lazy';
-    image.alt = `${title}, height ${snapshot.height}, step ${snapshot.step} of ${snapshot.total}`;
+    image.alt = t('album.imageDescription', { ...snapshot, title });
 
     const caption = document.createElement('figcaption');
     const label = document.createElement('label');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = selected.has(snapshot);
-    checkbox.setAttribute('aria-label', `Select snapshot ${index + 1}, ${title}`);
+    checkbox.setAttribute('aria-label', t('album.selectSnapshot', { number: index + 1, title }));
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) selected.add(snapshot);
       else selected.delete(snapshot);
@@ -512,22 +589,22 @@ function createSnapshotAlbum() {
     });
     label.append(checkbox, title);
     const detail = document.createElement('span');
-    detail.textContent = `Height ${snapshot.height} · Step ${snapshot.step} of ${snapshot.total}`;
+    detail.textContent = t('album.snapshotDetail', snapshot);
     const download = document.createElement('a');
     download.href = snapshot.image;
     download.download = `turks-head-${snapshot.leads}L-${snapshot.bights}B-${index + 1}.jpg`;
-    download.textContent = 'Download JPG';
-    download.setAttribute('aria-label', `Download snapshot ${index + 1} as JPG`);
+    download.textContent = t('album.downloadJpg');
+    download.setAttribute('aria-label', t('album.downloadSnapshot', { number: index + 1 }));
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', `Remove snapshot ${index + 1}, ${title}`);
+    remove.textContent = t('common.remove');
+    remove.setAttribute('aria-label', t('album.removeSnapshot', { number: index + 1, title }));
     remove.addEventListener('click', () => {
       snapshots.splice(index, 1);
       selected.delete(snapshot);
       grid.replaceChildren();
       snapshots.forEach(show);
-      save('Snapshot removed.');
+      save(t('album.removed'));
       const buttons = grid.querySelectorAll('button');
       (buttons[Math.min(index, buttons.length - 1)] ?? document.querySelector('#knot-snapshot')).focus();
     });
@@ -542,9 +619,9 @@ function createSnapshotAlbum() {
   function save(message) {
     try {
       localStorage.setItem(key, JSON.stringify(snapshots));
-      updateStatus(`${message} ${snapshots.length} saved · ${selected.size} selected`);
+      updateStatus(`${message} ${t('album.selectionStatus', { saved: snapshots.length, selected: selected.size })}`);
     } catch {
-      updateStatus(`${message} Browser storage is unavailable or full. Changes apply to this session only.`);
+      updateStatus(`${message} ${t('album.storageUnavailable')}`);
     }
   }
 
@@ -563,11 +640,16 @@ function createSnapshotAlbum() {
   updateStatus();
 
   return {
+    localize() {
+      grid.replaceChildren();
+      snapshots.forEach(show);
+      updateStatus();
+    },
     add(snapshot) {
       const index = snapshots.length;
       snapshots.push(snapshot);
       show(snapshot, index);
-      save('Snapshot added.');
+      save(t('album.added'));
       section.scrollIntoView({ block: 'nearest' });
     }
   };
@@ -575,8 +657,12 @@ function createSnapshotAlbum() {
 
 const album = createSnapshotAlbum();
 
-function render(knot, direction) {
-  preview.load(knot);
+function render(knot, direction, refreshPreview = true) {
+  if (refreshPreview) preview.load(knot);
+  else {
+    preview.highlight(-1);
+    preview.localize();
+  }
   diagram.replaceChildren();
   table.replaceChildren();
   const cords = renderDiagram(knot);
@@ -597,7 +683,7 @@ function render(knot, direction) {
     cell.append(button);
     const crossings = row.insertCell();
     crossings.className = 'crossings';
-    crossings.textContent = run.visits.map(visit => visit.instruction).join(' ') || 'None';
+    crossings.textContent = run.visits.map(visit => visit.instruction).join(' ') || t('instructions.noCrossings');
     button.addEventListener('click', () => {
       selected = selected === index ? -1 : index;
       cords.forEach((cord, i) => cord.classList.toggle('muted', selected !== -1 && i !== selected));
@@ -606,14 +692,20 @@ function render(knot, direction) {
     });
     return button;
   });
-  summary.textContent = `${knot.leads} leads · ${knot.bights} bights · ${knot.visits.length / 2} crossings · ${direction}`;
+  summary.textContent = t('generator.summary', { ...knot, crossings: knot.visits.length / 2, direction: directionName(direction) });
 }
 
-function generate() {
+function generate(refreshPreview = true) {
+  if (!refreshPreview && current && !results.hidden) {
+    render(generateKnot(current.leads, current.bights, current.direction), current.direction, false);
+    return;
+  }
   const { leads, bights, direction } = form.elements;
   const issue = validate(leads.valueAsNumber, bights.valueAsNumber);
   error.hidden = !issue;
-  error.textContent = issue?.message ?? '';
+  error.textContent = issue ? t(`validation.${issue.key}`, {
+    ...issue.values, field: issue.field ? t(`generator.${issue.field}`) : undefined
+  }) : '';
   results.hidden = Boolean(issue);
   if (issue) preview.pause();
   for (const field of [leads, bights]) {
@@ -667,31 +759,31 @@ function renderWorkspace(message = '') {
     const header = document.createElement('div');
     header.className = 'tile-heading';
     const title = document.createElement('h3');
-    title.textContent = `${pin.leads} leads · ${pin.bights} bights`;
+    title.textContent = t('workspace.knotTitle', pin);
     const remove = document.createElement('button');
     remove.dataset.trailEvent = 'remove-pinned-knot';
     remove.type = 'button';
-    remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', `Remove ${title.textContent}, ${pin.direction}`);
+    remove.textContent = t('common.remove');
+    remove.setAttribute('aria-label', t('workspace.removeKnot', { title: title.textContent, direction: directionName(pin.direction) }));
     remove.addEventListener('click', () => {
       workspace.pins.splice(index, 1);
-      saveWorkspace('Knot removed.');
+      saveWorkspace(t('workspace.removed'));
       (grid.querySelectorAll('button')[index] ?? grid.querySelector('button') ?? document.querySelector('#pin')).focus();
     });
     header.append(title, remove);
     const direction = document.createElement('p');
-    direction.textContent = pin.direction === 'clockwise' ? 'Clockwise' : 'Counterclockwise';
+    direction.textContent = directionName(pin.direction);
     tile.append(header, direction);
     renderDiagram(generateKnot(pin.leads, pin.bights, pin.direction), tile);
   }
-  workspaceStatus.textContent = `${message ? message + ' ' : ''}${pins.length} of ${capacity} slots filled.`;
+  workspaceStatus.textContent = `${message ? message + ' ' : ''}${t('workspace.slotsFilled', { pins: pins.length, capacity })}`;
 }
 
 function saveWorkspace(message) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(workspace));
   } catch {
-    message += ' Browser storage is unavailable.';
+    message += ' ' + t('workspace.storageUnavailable');
   }
   renderWorkspace(message);
 }
@@ -701,27 +793,48 @@ gridForm.addEventListener('submit', event => {
   const columns = gridForm.elements.columns.valueAsNumber;
   const rows = gridForm.elements.rows.valueAsNumber;
   if (!validDimension(columns) || !validDimension(rows)) {
-    workspaceStatus.textContent = 'Enter whole numbers from 1 to 8 for columns and rows.';
+    workspaceStatus.textContent = t('workspace.invalidDimensions');
     return;
   }
   if (columns * rows < workspace.pins.length) {
-    workspaceStatus.textContent = `Choose a grid with at least ${workspace.pins.length} slots for the pinned knots.`;
+    workspaceStatus.textContent = t('workspace.insufficientSlots', { pins: workspace.pins.length });
     return;
   }
   workspace = { ...workspace, columns, rows };
-  saveWorkspace('Grid resized.');
+  saveWorkspace(t('workspace.resized'));
 });
 
 document.querySelector('#pin').addEventListener('click', () => {
   if (workspace.pins.length === workspace.columns * workspace.rows) {
-    workspaceStatus.textContent = 'The workspace is full. Resize the grid or remove a pin.';
+    workspaceStatus.textContent = t('workspace.full');
   } else if (workspace.pins.some(pin => Object.keys(current).every(key => current[key] === pin[key]))) {
-    workspaceStatus.textContent = 'This knot is already pinned.';
+    workspaceStatus.textContent = t('workspace.alreadyPinned');
   } else {
     workspace.pins.push({ ...current });
-    saveWorkspace('Knot pinned.');
+    saveWorkspace(t('workspace.pinned'));
   }
   document.querySelector('.workspace').scrollIntoView({ block: 'nearest' });
+});
+
+for (const [id, language] of Object.entries(dictionary.locales)) languageSelect.add(new Option(language.name, id));
+for (const id of Object.keys(dictionary.cultures)) cultureSelect.add(new Option('', id));
+languageSelect.value = locale;
+cultureSelect.value = culture;
+applyLanguage();
+renderGlossary();
+languageSelect.addEventListener('change', () => {
+  locale = languageSelect.value;
+  saveLanguageSettings();
+  applyLanguage();
+  renderGlossary();
+  renderWorkspace();
+  album.localize();
+  generate(false);
+});
+cultureSelect.addEventListener('change', () => {
+  culture = cultureSelect.value;
+  saveLanguageSettings();
+  renderGlossary();
 });
 
 renderWorkspace();

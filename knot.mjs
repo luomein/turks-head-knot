@@ -8,16 +8,16 @@ function gcd(a, b) {
 export function validate(leads, bights) {
   for (const [name, value] of Object.entries({ leads, bights })) {
     if (!Number.isSafeInteger(value) || value < 1) {
-      return { field: name, message: `Enter a positive whole number for ${name}.` };
+      return { field: name, key: "positiveWholeNumber", values: { field: name }, message: `Enter a positive whole number for ${name}.` };
     }
   }
   const strands = gcd(leads, bights);
   if (strands > 1) {
-    return { message: `${leads} leads and ${bights} bights share a common divisor of ${strands}. This pattern needs ${strands} strands. Choose counts with a greatest common divisor of 1 for a single strand.` };
+    return { key: "multipleStrands", values: { leads, bights, strands }, message: `${leads} leads and ${bights} bights share a common divisor of ${strands}. This pattern needs ${strands} strands. Choose counts with a greatest common divisor of 1 for a single strand.` };
   }
   for (const [name, value] of Object.entries({ leads, bights })) {
     if (value > limits[name]) {
-      return { field: name, message: `This single-strand pattern exceeds the diagram limit of ${limits[name]} ${name}.` };
+      return { field: name, key: "diagramLimit", values: { field: name, limit: limits[name] }, message: `This single-strand pattern exceeds the diagram limit of ${limits[name]} ${name}.` };
     }
   }
   return null;

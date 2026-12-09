@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Draw a flat Turk’s head knot and generate single-strand tying instructions.">
   <title>Turk’s Head Knot Generator</title>
-  <link rel="stylesheet" href="styles.css?v=cylinder-1">
-  <script type="module" src="app.mjs?v=cylinder-labels-1"></script>
+  <link rel="stylesheet" href="styles.css?v=snapshot-album-1">
+  <script type="module" src="app.mjs?v=snapshot-album-1"></script>
   <script defer src="tracker.js" data-site="881c5336-c35c-4f0c-a0fb-444c38771eb9" data-endpoint=""></script>
 </head>
 <body>
@@ -48,6 +48,8 @@
             </label>
             <div class="knot-playback">
               <button id="knot-play" type="button">Play</button>
+              <button id="knot-undo" type="button" disabled>Undo move</button>
+              <button id="knot-snapshot" type="button">Snapshot</button>
               <output id="knot-step-label" for="knot-step" aria-live="off"></output>
             </div>
           </div>
@@ -78,6 +80,14 @@
       </form>
       <p id="workspace-status" class="workspace-status" aria-live="polite"></p>
       <div class="workspace-scroll"><div id="workspace-grid"></div></div>
+    </section>
+    <section class="workspace snapshot-album" aria-labelledby="album-title">
+      <div class="panel-heading album-heading">
+        <h2 id="album-title">Snapshot album</h2>
+        <button id="export-snapshots" type="button" disabled>Export selected to PDF</button>
+      </div>
+      <p id="album-status" role="status">No snapshots yet.</p>
+      <div id="snapshot-grid"></div>
     </section>
     <footer><a href="https://www.mi.sanu.ac.rs/vismath/pennock1/index.html">Flat Turk’s head knot geometry by Skip Pennock</a></footer>
   </main>

@@ -88,3 +88,22 @@ footer a { color: var(--muted); }
 #knot-3d { cursor: grab; touch-action: none; }
 #knot-3d[data-target="cord"] { cursor: move; }
 #knot-3d:active { cursor: grabbing; }
+
+#knot-undo, #knot-snapshot, #export-snapshots {
+  padding: .4rem .65rem;
+  border: 1px solid #a9b2a8;
+  border-radius: .35rem;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+#knot-undo:disabled, #export-snapshots:disabled { opacity: .5; cursor: default; }
+.album-heading { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+#album-status { margin: 0; padding: 0 1.2rem; }
+#snapshot-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%, 13rem),1fr)); gap: .8rem; padding: 1rem 1.2rem 1.2rem; }
+.snapshot-card { min-width: 0; margin: 0; padding: .65rem; border: 1px solid var(--rule); border-radius: .45rem; }
+.snapshot-card img { display: block; width: 100%; height: auto; }
+.snapshot-card figcaption { display: grid; gap: .35rem; font-size: .88rem; }
+.snapshot-card label { display: flex; align-items: center; gap: .35rem; }
+.snapshot-card input { width: 1rem; min-height: 1rem; margin: 0; accent-color: var(--ink); }
+.snapshot-card a { color: var(--ink); width: fit-content; }

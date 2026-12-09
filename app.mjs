@@ -1,4 +1,4 @@
-import { generateKnot, validate } from './knot.mjs';
+import { generateKnot, validate } from './knot.mjs?v=snapshot-album-1';
 
 const form = document.querySelector('#knot-form');
 const diagram = document.querySelector('#diagram');
@@ -82,11 +82,15 @@ function createKnotPreview() {
   const heightInput = document.querySelector('#knot-height');
   const slider = document.querySelector('#knot-step');
   const play = document.querySelector('#knot-play');
+  const undo = document.querySelector('#knot-undo');
+  const snapshot = document.querySelector('#knot-snapshot');
   const status = document.querySelector('#knot-step-label');
   const radius = 100;
   const tau = 2 * Math.PI;
   let runs = [];
   let strands = [];
+  let history = [];
+  let currentKnot;
   let visible = [];
   let height = heightInput.valueAsNumber;
   let step = 0;
@@ -172,6 +176,7 @@ function createKnotPreview() {
     if (canvas.width !== pixels || canvas.height !== pixels) canvas.width = canvas.height = pixels;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, width, width);
+    context.save();
     const half = height / 2 + 12;
     const cordWidth = Math.min(4, 64 / Math.max(1, runs.length));
     view = { center: width / 2, scale: width / (2 * (Math.hypot(radius, half) + 16)),
@@ -206,6 +211,7 @@ function createKnotPreview() {
     }
     context.globalAlpha = 1;
     drawTurnLabels(width);
+    context.restore();
   }
 
   function drawTurnLabels(width) {
@@ -293,6 +299,13 @@ function createKnotPreview() {
         const level = anchor.level;
         const dAngle = Math.max(-.14, Math.min(.14, wrapped(surface.angle - drag.surface.angle)));
         const dLevel = Math.max(-.12, Math.min(.12, (surface.z - drag.surface.z) / height));
+        if (dAngle === 0 && dLevel === 0) return;
+        if (!drag.recorded) {
+          history.push(strands.map(strand => strand.map(({ angle, level }) => [angle, level])));
+          if (history.length > 30) history.shift();
+          drag.recorded = true;
+          undo.disabled = false;
+        }
         // Apply one continuous surface deformation to both strands at each crossing.
         // Their radial under/over offsets stay attached to the cord.
         for (const strand of strands) for (const point of strand) {
@@ -316,6 +329,30 @@ function createKnotPreview() {
     if (!moves[event.key]) return;
     event.preventDefault();
     rotate(...moves[event.key]);
+  });
+
+  undo.addEventListener('click', () => {
+    const previous = history.pop();
+    if (!previous) return;
+    strands.forEach((strand, i) => strand.forEach((point, j) => {
+      [point.angle, point.level] = previous[i][j];
+    }));
+    undo.disabled = !history.length;
+    draw();
+  });
+
+  snapshot.addEventListener('click', () => {
+    if (!currentKnot || !canvas.width) return;
+    const image = document.createElement('canvas');
+    image.width = image.height = Math.min(canvas.width, 960);
+    const capture = image.getContext('2d');
+    capture.fillStyle = getComputedStyle(canvas).getPropertyValue('--paper').trim() || '#fffdf7';
+    capture.fillRect(0, 0, image.width, image.height);
+    capture.drawImage(canvas, 0, 0, image.width, image.height);
+    album.add({
+      leads: currentKnot.leads, bights: currentKnot.bights, direction: currentKnot.direction,
+      step, total: runs.length, height, size: image.width, image: image.toDataURL('image/jpeg', .9)
+    });
   });
 
   function showStep(value) {
@@ -360,6 +397,9 @@ function createKnotPreview() {
   function load(knot) {
     pause();
     runs = knot.runs;
+    currentKnot = knot;
+    history = [];
+    undo.disabled = true;
     selected = -1;
     drag = undefined;
     slider.max = runs.length;
@@ -382,6 +422,135 @@ function createKnotPreview() {
 
   return { load, highlight, pause };
 }
+
+function buildSnapshotPdf(snapshots) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  const offsets = [0];
+  let length = 0;
+  function append(value) {
+    const bytes = typeof value === 'string' ? encoder.encode(value) : value;
+    parts.push(bytes);
+    length += bytes.length;
+  }
+  function object(id, ...body) {
+    offsets[id] = length;
+    append(`${id} 0 obj\n`);
+    body.forEach(append);
+    append('\nendobj\n');
+  }
+
+  append('%PDF-1.4\n');
+  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  const pages = snapshots.map((_, i) => `${4 + 3 * i} 0 R`).join(' ');
+  object(2, `<< /Type /Pages /Count ${snapshots.length} /Kids [${pages}] >>`);
+  object(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+
+  snapshots.forEach((snapshot, index) => {
+    const page = 4 + index * 3;
+    const image = page + 1;
+    const contents = page + 2;
+    const jpeg = Uint8Array.from(atob(snapshot.image.split(',')[1]), char => char.charCodeAt(0));
+    const title = `${snapshot.leads} leads, ${snapshot.bights} bights | ${snapshot.direction}`;
+    const subtitle = `Height ${snapshot.height} | Step ${snapshot.step} of ${snapshot.total}`;
+    const commands = `BT /F1 18 Tf 48 744 Td (${title}) Tj /F1 11 Tf 0 -21 Td (${subtitle}) Tj ET\nq 516 0 0 516 48 176 cm /Knot Do Q\n`;
+    object(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> /XObject << /Knot ${image} 0 R >> >> /Contents ${contents} 0 R >>`);
+    object(image, `<< /Type /XObject /Subtype /Image /Width ${snapshot.size} /Height ${snapshot.size} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, '\nendstream');
+    object(contents, `<< /Length ${encoder.encode(commands).length} >>\nstream\n`, commands, 'endstream');
+  });
+
+  const xref = length;
+  append(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+  for (const offset of offsets.slice(1)) append(`${String(offset).padStart(10, '0')} 00000 n \n`);
+  append(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+function createSnapshotAlbum() {
+  const key = 'turks-head-snapshots-v1';
+  const grid = document.querySelector('#snapshot-grid');
+  const status = document.querySelector('#album-status');
+  const exportButton = document.querySelector('#export-snapshots');
+  const selected = new Set();
+  let snapshots = [];
+  try {
+    snapshots = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!Array.isArray(snapshots)) snapshots = [];
+  } catch {
+    snapshots = [];
+  }
+
+  function updateStatus(message) {
+    exportButton.disabled = !selected.size;
+    status.textContent = message ?? (snapshots.length
+      ? `${snapshots.length} saved · ${selected.size} selected`
+      : 'No snapshots yet.');
+  }
+
+  function show(snapshot, index, announce = true) {
+    const figure = document.createElement('figure');
+    figure.className = 'snapshot-card';
+    const image = document.createElement('img');
+    const title = `${snapshot.leads}L × ${snapshot.bights}B · ${snapshot.direction}`;
+    image.src = snapshot.image;
+    image.width = image.height = snapshot.size;
+    image.loading = 'lazy';
+    image.alt = `${title}, height ${snapshot.height}, step ${snapshot.step} of ${snapshot.total}`;
+
+    const caption = document.createElement('figcaption');
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.setAttribute('aria-label', `Select snapshot ${index + 1}, ${title}`);
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) selected.add(index);
+      else selected.delete(index);
+      updateStatus();
+    });
+    label.append(checkbox, title);
+    const detail = document.createElement('span');
+    detail.textContent = `Height ${snapshot.height} · Step ${snapshot.step} of ${snapshot.total}`;
+    const download = document.createElement('a');
+    download.href = snapshot.image;
+    download.download = `turks-head-${snapshot.leads}L-${snapshot.bights}B-${index + 1}.jpg`;
+    download.textContent = 'Download JPG';
+    download.setAttribute('aria-label', `Download snapshot ${index + 1} as JPG`);
+    caption.append(label, detail, download);
+    figure.append(image, caption);
+    grid.append(figure);
+    if (announce) updateStatus();
+  }
+
+  exportButton.addEventListener('click', () => {
+    const images = snapshots.filter((_, index) => selected.has(index));
+    if (!images.length) return;
+    const url = URL.createObjectURL(buildSnapshotPdf(images));
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = 'turks-head-snapshots.pdf';
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  snapshots.forEach((snapshot, index) => show(snapshot, index, false));
+  updateStatus();
+
+  return {
+    add(snapshot) {
+      const index = snapshots.length;
+      snapshots.push(snapshot);
+      show(snapshot, index);
+      try {
+        localStorage.setItem(key, JSON.stringify(snapshots));
+        updateStatus(`Snapshot added. ${snapshots.length} saved · ${selected.size} selected`);
+      } catch {
+        updateStatus('Snapshot added for this session. Browser storage is unavailable or full. Download it to keep a copy.');
+      }
+    }
+  };
+}
+
+const album = createSnapshotAlbum();
 
 function render(knot, direction) {
   preview.load(knot);

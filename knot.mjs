@@ -69,5 +69,5 @@ export function generateKnot(leads, bights, direction) {
     return { x: radius * Math.sin(angle), y: -radius * Math.cos(angle), angle };
   }
 
-  return { leads, bights, ticks, point, visits, runs };
+  return { leads, bights, direction, ticks, point, visits, runs };
 }

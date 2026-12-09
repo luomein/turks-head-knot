@@ -80,11 +80,14 @@ function createKnotPreview() {
   const canvas = document.querySelector('#knot-3d');
   const context = canvas.getContext('2d');
   const tilt = document.querySelector('#knot-tilt');
+  const heightInput = document.querySelector('#knot-height');
   const slider = document.querySelector('#knot-step');
   const play = document.querySelector('#knot-play');
   const status = document.querySelector('#knot-step-label');
   let runs = [];
   let mesh = [];
+  let knot;
+  let height = heightInput.valueAsNumber;
   let step = 0;
   let selected = -1;
   let timer;
@@ -102,7 +105,8 @@ function createKnotPreview() {
     const angle = Number(tilt.value) * Math.PI / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const scale = width / 525;
+    const extent = Math.max(237, 237 * cos + height / 2 * sin);
+    const scale = width / Math.max(525, 2 * (extent + 16));
     const faces = [];
 
     for (const strip of mesh) {
@@ -178,14 +182,22 @@ function createKnotPreview() {
     showStep(Number(slider.value));
   });
   tilt.addEventListener('input', draw);
+  heightInput.addEventListener('input', () => {
+    if (!knot || !heightInput.validity.valid) return;
+    height = heightInput.valueAsNumber;
+    mesh = buildKnotMesh(knot, height);
+    draw();
+  });
+  heightInput.addEventListener('change', () => heightInput.reportValidity());
   new ResizeObserver(draw).observe(canvas);
 
-  function load(knot) {
+  function load(nextKnot) {
     pause();
+    knot = nextKnot;
     runs = knot.runs;
     selected = -1;
     slider.max = runs.length;
-    mesh = buildKnotMesh(knot);
+    mesh = buildKnotMesh(knot, height);
     showStep(runs.length);
   }
 
@@ -197,13 +209,13 @@ function createKnotPreview() {
   return { load, highlight, pause };
 }
 
-function buildKnotMesh({ point, leads, runs }) {
+function buildKnotMesh({ point, leads, runs }, height) {
   const sides = 8;
   const intervals = Math.max(72, leads * 10);
   const radius = Math.min(5.5, 48 / leads, 96 / runs.length);
-  function height(tick) {
+  function elevation(tick) {
     // At every crossing tick, this sign matches the flat diagram's over visit.
-    return -17 * Math.sin(Math.PI * tick / leads) * Math.cos(Math.PI * tick);
+    return -(height / 2) * Math.sin(Math.PI * tick / leads) * Math.cos(Math.PI * tick);
   }
 
   const strips = [];
@@ -211,10 +223,10 @@ function buildKnotMesh({ point, leads, runs }) {
     const rings = Array.from({ length: intervals + 1 }, (_, i) => {
       const tick = run.start + (run.end - run.start) * i / intervals;
       const { x, y } = point(tick);
-      const z = height(tick);
+      const z = elevation(tick);
       const { x: dx, y: dy } = tangent(point, tick);
       const horizontal = Math.hypot(dx, dy);
-      const dz = (height(tick + .001) - height(tick - .001)) / .002;
+      const dz = (elevation(tick + .001) - elevation(tick - .001)) / .002;
       const speed = Math.hypot(horizontal, dz);
       return Array.from({ length: sides }, (_, side) => {
         const angle = 2 * Math.PI * side / sides;

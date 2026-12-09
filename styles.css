@@ -75,7 +75,7 @@ footer a { color: var(--muted); }
 
 #knot-3d { display: block; width: 100%; aspect-ratio: 1; }
 .knot-3d-controls { display: grid; gap: .7rem; padding: .6rem 1.2rem 1rem; border-top: 1px solid var(--rule); }
-.knot-3d-controls input { width: 100%; min-height: 1.25rem; padding: 0; accent-color: var(--ink); }
+.knot-3d-controls input[type="range"] { width: 100%; min-height: 1.25rem; padding: 0; accent-color: var(--ink); }
 .knot-playback { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
 #knot-play { padding: .4rem .8rem; border: 1px solid var(--ink); border-radius: .35rem; background: var(--ink); color: white; cursor: pointer; }
 #knot-step-label { font-size: .88rem; color: var(--muted); }

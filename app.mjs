@@ -79,82 +79,214 @@ function renderDiagram(knot, container = diagram) {
 function createKnotPreview() {
   const canvas = document.querySelector('#knot-3d');
   const context = canvas.getContext('2d');
-  const tilt = document.querySelector('#knot-tilt');
   const heightInput = document.querySelector('#knot-height');
   const slider = document.querySelector('#knot-step');
   const play = document.querySelector('#knot-play');
   const status = document.querySelector('#knot-step-label');
+  const radius = 100;
+  const tau = 2 * Math.PI;
   let runs = [];
-  let mesh = [];
-  let knot;
+  let strands = [];
+  let visible = [];
   let height = heightInput.valueAsNumber;
   let step = 0;
   let selected = -1;
+  let yaw = .24;
+  let pitch = .36;
+  let view;
+  let drag;
   let timer;
+
+  function wrapped(angle) {
+    return Math.atan2(Math.sin(angle), Math.cos(angle));
+  }
+
+  function project(angle, r, z) {
+    const x = r * Math.sin(angle - yaw);
+    const y = r * Math.cos(angle - yaw);
+    return {
+      x: view.center + view.scale * x,
+      y: view.center - view.scale * (z * view.cos - y * view.sin),
+      depth: y * view.cos + z * view.sin
+    };
+  }
+
+  function ray(x, y) {
+    return { x: (x - view.center) / view.scale, up: (view.center - y) / view.scale };
+  }
+
+  function cylinderDepth({ x, up }) {
+    if (Math.abs(x) > radius) return -Infinity;
+    const side = Math.sqrt(radius ** 2 - x ** 2);
+    const sideDepth = (side + up * view.sin) / view.cos;
+    if (Math.abs(up * view.cos + sideDepth * view.sin) <= view.half) return sideDepth;
+    if (Math.abs(view.sin) < 1e-6) return -Infinity;
+    const cap = Math.sign(view.sin) * view.half;
+    const capDepth = (cap - up * view.cos) / view.sin;
+    const capY = -up * view.sin + capDepth * view.cos;
+    return Math.abs(capY) <= side ? capDepth : -Infinity;
+  }
+
+  function surfaceAt(position) {
+    const p = ray(position.x, position.y);
+    const x = Math.max(-radius, Math.min(radius, p.x));
+    const y = Math.sqrt(radius ** 2 - x ** 2);
+    return { angle: yaw + Math.atan2(x, y), z: (p.up + y * view.sin) / view.cos };
+  }
+
+  function polygon(vertices, color) {
+    context.beginPath();
+    context.moveTo(vertices[0].x, vertices[0].y);
+    for (const vertex of vertices.slice(1)) context.lineTo(vertex.x, vertex.y);
+    context.closePath();
+    context.fillStyle = color;
+    context.fill();
+  }
+
+  function drawCylinder() {
+    const count = 72;
+    const angles = Array.from({ length: count + 1 }, (_, i) => yaw - Math.PI / 2 + i * Math.PI / count);
+    const lower = angles.map(angle => project(angle, radius, -view.half));
+    const upper = angles.map(angle => project(angle, radius, view.half));
+    polygon([...lower, ...upper.slice().reverse()], '#d6d8ce');
+    for (let i = 0; i < count; i++) {
+      const light = 79 + 10 * Math.cos((i / count - .34) * Math.PI);
+      polygon([lower[i], lower[i + 1], upper[i + 1], upper[i]], `hsl(147 9% ${light}%)`);
+    }
+    const cap = Math.sign(view.sin) * view.half;
+    polygon(Array.from({ length: count }, (_, i) => project(tau * i / count, radius, cap)), '#e6e8de');
+    context.beginPath();
+    const center = project(yaw, 0, cap);
+    context.ellipse(center.x, center.y,
+      radius * view.scale, Math.abs(view.sin) * radius * view.scale, 0, 0, tau);
+    context.strokeStyle = '#89938b';
+    context.lineWidth = 1;
+    context.stroke();
+  }
 
   function draw() {
     const width = canvas.clientWidth;
     if (!context || !width) return;
     const dpr = window.devicePixelRatio || 1;
     const pixels = Math.round(width * dpr);
-    if (canvas.width !== pixels || canvas.height !== pixels) {
-      canvas.width = canvas.height = pixels;
-    }
+    if (canvas.width !== pixels || canvas.height !== pixels) canvas.width = canvas.height = pixels;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, width, width);
-    const angle = Number(tilt.value) * Math.PI / 180;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const extent = Math.max(237, 237 * cos + height / 2 * sin);
-    const scale = width / Math.max(525, 2 * (extent + 16));
-    const faces = [];
-
-    for (const strip of mesh) {
-      if (strip.run >= step) break;
-      const project = ({ x, y, z }) => ({
-        x: width / 2 + scale * x,
-        y: width / 2 + scale * (y * cos + z * sin),
-        depth: -y * sin + z * cos
-      });
-      const left = strip.left.map(project);
-      const right = strip.right.map(project);
-      for (let side = 0; side < left.length; side++) {
-        const next = (side + 1) % left.length;
-        const vertices = [left[side], left[next], right[next], right[side]];
-        const depth = (vertices[0].depth + vertices[2].depth) / 2;
-        const light = Math.sin((side + .5) * 2 * Math.PI / left.length + angle);
-        faces.push({ vertices, depth, light, run: strip.run });
+    const half = height / 2 + 12;
+    const cordWidth = Math.min(4, 64 / Math.max(1, runs.length));
+    view = { center: width / 2, scale: width / (2 * (Math.hypot(radius, half) + 16)),
+      sin: Math.sin(pitch), cos: Math.cos(pitch), half };
+    drawCylinder();
+    visible = [];
+    strands.slice(0, step).forEach((strand, run) => {
+      let start = project(strand[0].angle, strand[0].r, height * strand[0].level);
+      for (let i = 1; i < strand.length; i++) {
+        const point = strand[i];
+        const end = project(point.angle, point.r, height * point.level);
+        const x = (start.x + end.x) / 2;
+        const y = (start.y + end.y) / 2;
+        const depth = (start.depth + end.depth) / 2;
+        if (depth >= cylinderDepth(ray(x, y))) visible.push({ start, end, point, x, y, depth, run });
+        start = end;
       }
-    }
-
-    faces.sort((a, b) => a.depth - b.depth);
-    const shades = runs.map(run => ({
-      light: `color-mix(in srgb, ${run.color} 84%, white)`,
-      mid: run.color,
-      dark: `color-mix(in srgb, ${run.color} 72%, #28312f)`
-    }));
-    context.lineWidth = .45;
-    for (const { vertices, light, run } of faces) {
-      const colors = shades[run];
-      const color = light > .35 ? colors.light : light < -.35 ? colors.dark : colors.mid;
-      context.globalAlpha = selected === -1 || selected === run ? 1 : .2;
+    });
+    visible.sort((a, b) => a.depth - b.depth);
+    context.lineCap = 'round';
+    for (const segment of visible) {
+      context.globalAlpha = selected === -1 || selected === segment.run ? 1 : .23;
       context.beginPath();
-      context.moveTo(vertices[0].x, vertices[0].y);
-      for (const vertex of vertices.slice(1)) context.lineTo(vertex.x, vertex.y);
-      context.closePath();
-      context.fillStyle = context.strokeStyle = color;
-      context.fill();
+      context.moveTo(segment.start.x, segment.start.y);
+      context.lineTo(segment.end.x, segment.end.y);
+      context.strokeStyle = '#28312f';
+      context.lineWidth = Math.max(2, cordWidth * view.scale + 1.3);
+      context.stroke();
+      context.strokeStyle = runs[segment.run].color;
+      context.lineWidth = Math.max(1.2, cordWidth * view.scale);
       context.stroke();
     }
     context.globalAlpha = 1;
   }
 
+  function position(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  }
+
+  function nearest({ x, y }) {
+    let target;
+    let distance = 10;
+    for (let i = visible.length - 1; i >= 0; i--) {
+      const segment = visible[i];
+      const gap = Math.hypot(segment.x - x, segment.y - y);
+      if (gap < distance - .5) {
+        distance = gap;
+        target = segment.point;
+      }
+    }
+    return target;
+  }
+
+  function rotate(horizontal, vertical) {
+    yaw = wrapped(yaw - horizontal);
+    pitch = Math.max(-1.35, Math.min(1.35, pitch + vertical));
+    draw();
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || !view) return;
+    const p = position(event);
+    const point = nearest(p);
+    drag = { id: event.pointerId, p, point, surface: point && surfaceAt(p) };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!view) return;
+    const p = position(event);
+    if (!drag) {
+      canvas.dataset.target = nearest(p) ? 'cord' : '';
+      return;
+    }
+    if (drag.id !== event.pointerId) return;
+    if (!drag.point) {
+      rotate((p.x - drag.p.x) * .012, (p.y - drag.p.y) * .012);
+    } else {
+      const surface = surfaceAt(p);
+      if (surface && drag.surface) {
+        const anchor = drag.point;
+        const angle = anchor.angle;
+        const level = anchor.level;
+        const dAngle = Math.max(-.14, Math.min(.14, wrapped(surface.angle - drag.surface.angle)));
+        const dLevel = Math.max(-.12, Math.min(.12, (surface.z - drag.surface.z) / height));
+        // Apply one continuous surface deformation to both strands at each crossing.
+        // Their radial under/over offsets stay attached to the cord.
+        for (const strand of strands) for (const point of strand) {
+          const distance = Math.hypot(wrapped(point.angle - angle) / .6, (point.level - level) / .45);
+          const weight = Math.max(0, 1 - distance) ** 2;
+          const towardCap = dLevel >= 0 ? .5 - point.level : point.level + .5;
+          point.angle += weight * dAngle;
+          point.level += weight * dLevel * Math.min(1, Math.max(0, towardCap * 10));
+        }
+        draw();
+      }
+      drag.surface = surface;
+    }
+    drag.p = p;
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(event, e => { if (drag?.id === e.pointerId) drag = undefined; });
+  }
+  canvas.addEventListener('keydown', event => {
+    const moves = { ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.16], ArrowDown: [0, .16] };
+    if (!moves[event.key]) return;
+    event.preventDefault();
+    rotate(...moves[event.key]);
+  });
+
   function showStep(value) {
     step = value;
     slider.value = value;
     const run = runs[value - 1];
-    const label = run ? ` · ${run.label} → ${run.to}` : ' · Start';
-    status.value = `${value} of ${runs.length}${label}`;
+    status.value = `${value} of ${runs.length} · ${run ? `${run.label} → ${run.to}` : 'Start'}`;
     slider.setAttribute('aria-valuetext', status.value);
     draw();
   }
@@ -181,23 +313,29 @@ function createKnotPreview() {
     pause();
     showStep(Number(slider.value));
   });
-  tilt.addEventListener('input', draw);
   heightInput.addEventListener('input', () => {
-    if (!knot || !heightInput.validity.valid) return;
+    if (!heightInput.validity.valid) return;
     height = heightInput.valueAsNumber;
-    mesh = buildKnotMesh(knot, height);
     draw();
   });
   heightInput.addEventListener('change', () => heightInput.reportValidity());
   new ResizeObserver(draw).observe(canvas);
 
-  function load(nextKnot) {
+  function load(knot) {
     pause();
-    knot = nextKnot;
     runs = knot.runs;
     selected = -1;
+    drag = undefined;
     slider.max = runs.length;
-    mesh = buildKnotMesh(knot, height);
+    const intervals = knot.leads * 12;
+    strands = runs.map(run => Array.from({ length: intervals + 1 }, (_, i) => {
+      const tick = run.start + i / 12;
+      return {
+        angle: knot.point(tick).angle,
+        level: -.5 * Math.cos(Math.PI * tick / knot.leads),
+        r: radius + 6 - 4 * Math.sin(Math.PI * tick / knot.leads) * Math.cos(Math.PI * tick)
+      };
+    }));
     showStep(runs.length);
   }
 
@@ -207,43 +345,6 @@ function createKnotPreview() {
   }
 
   return { load, highlight, pause };
-}
-
-function buildKnotMesh({ point, leads, runs }, height) {
-  const sides = 8;
-  const intervals = Math.max(72, leads * 10);
-  const radius = Math.min(5.5, 48 / leads, 96 / runs.length);
-  function elevation(tick) {
-    // At every crossing tick, this sign matches the flat diagram's over visit.
-    return -(height / 2) * Math.sin(Math.PI * tick / leads) * Math.cos(Math.PI * tick);
-  }
-
-  const strips = [];
-  for (const [index, run] of runs.entries()) {
-    const rings = Array.from({ length: intervals + 1 }, (_, i) => {
-      const tick = run.start + (run.end - run.start) * i / intervals;
-      const { x, y } = point(tick);
-      const z = elevation(tick);
-      const { x: dx, y: dy } = tangent(point, tick);
-      const horizontal = Math.hypot(dx, dy);
-      const dz = (elevation(tick + .001) - elevation(tick - .001)) / .002;
-      const speed = Math.hypot(horizontal, dz);
-      return Array.from({ length: sides }, (_, side) => {
-        const angle = 2 * Math.PI * side / sides;
-        const normal = radius * Math.cos(angle) / horizontal;
-        const binormal = radius * Math.sin(angle) / speed;
-        return {
-          x: x - normal * dy - binormal * dz * dx / horizontal,
-          y: y + normal * dx - binormal * dz * dy / horizontal,
-          z: z + binormal * horizontal
-        };
-      });
-    });
-    for (let i = 0; i < intervals; i++) {
-      strips.push({ left: rings[i], right: rings[i + 1], run: index });
-    }
-  }
-  return strips;
 }
 
 function render(knot, direction) {

@@ -85,3 +85,6 @@ footer a { color: var(--muted); }
 @media (min-width: 761px) and (max-width: 999px) {
   .layout > .instructions { grid-column: 1 / -1; }
 }
+#knot-3d { cursor: grab; touch-action: none; }
+#knot-3d[data-target="cord"] { cursor: move; }
+#knot-3d:active { cursor: grabbing; }

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Draw a flat Turk’s head knot and generate single-strand tying instructions.">
   <title>Turk’s Head Knot Generator</title>
-  <link rel="stylesheet" href="styles.css?v=3d-height-1">
-  <script type="module" src="app.mjs?v=3d-height-1"></script>
+  <link rel="stylesheet" href="styles.css?v=cylinder-1">
+  <script type="module" src="app.mjs?v=cylinder-1"></script>
   <script defer src="tracker.js" data-site="881c5336-c35c-4f0c-a0fb-444c38771eb9" data-endpoint=""></script>
 </head>
 <body>
@@ -37,11 +37,9 @@
           <div class="panel-heading">
             <h2 id="diagram-3d-title">3D knot</h2>
           </div>
-          <canvas id="knot-3d" role="img" aria-label="Three-dimensional knot with colored runs matching the tying instructions"></canvas>
+          <canvas id="knot-3d" tabindex="0" role="img" aria-describedby="cylinder-help" aria-label="Turk’s head knot on a rotatable cylinder"></canvas>
+          <p id="cylinder-help" class="key">Drag the background to rotate, or use the arrow keys. Drag a visible strand to move it along the cylinder.</p>
           <div class="knot-3d-controls">
-            <label>Tilt from top view
-              <input id="knot-tilt" type="range" min="0" max="90" value="35">
-            </label>
             <label>Height (diagram units)
               <input id="knot-height" type="number" min="1" max="300" value="34" required>
             </label>

@@ -49,7 +49,7 @@ footer a { color: var(--muted); }
   .layout { grid-template-columns: 1fr; }
   form { padding-inline: 0; }
 }
-#pin, .tile-heading button {
+#pin, .tile-heading button, .snapshot-actions button {
   margin-top: .65rem;
   padding: .4rem .7rem;
   border: 1px solid #a9b2a8;
@@ -58,7 +58,7 @@ footer a { color: var(--muted); }
   color: var(--ink);
   cursor: pointer;
 }
-#pin:hover, .tile-heading button:hover { background: #eeefe6; }
+#pin:hover, .tile-heading button:hover, .snapshot-actions button:hover { background: #eeefe6; }
 .workspace { margin-top: 1.5rem; border: 1px solid var(--rule); background: var(--paper); border-radius: .7rem; }
 .workspace form { margin-inline: 1.2rem; padding-inline: 0; }
 .workspace-status { padding: 0 1.2rem; }
@@ -70,7 +70,7 @@ footer a { color: var(--muted); }
 .workspace-tile text { fill: #202b28; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
 .tile-heading { padding: .7rem .7rem 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem; }
 .tile-heading h3 { font-size: .95rem; margin: 0; }
-.tile-heading button { font-size: .8rem; margin: 0; }
+.tile-heading button, .snapshot-actions button { font-size: .8rem; margin: 0; }
 .workspace-tile p { padding-inline: .7rem; margin-top: .25rem; font-size: .85rem; }
 
 #knot-3d { display: block; width: 100%; aspect-ratio: 1; }
@@ -107,3 +107,5 @@ footer a { color: var(--muted); }
 .snapshot-card label { display: flex; align-items: center; gap: .35rem; }
 .snapshot-card input { width: 1rem; min-height: 1rem; margin: 0; accent-color: var(--ink); }
 .snapshot-card a { color: var(--ink); width: fit-content; }
+
+.snapshot-actions { display: flex; gap: .5rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }

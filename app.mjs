@@ -95,7 +95,7 @@ function createKnotPreview() {
   let height = heightInput.valueAsNumber;
   let step = 0;
   let selected = -1;
-  let yaw = .24;
+  let yaw = 0;
   let pitch = .36;
   let view;
   let drag;
@@ -407,7 +407,8 @@ function createKnotPreview() {
     strands = runs.map(run => Array.from({ length: intervals + 1 }, (_, i) => {
       const tick = run.start + i / 12;
       return {
-        angle: knot.point(tick).angle,
+        // The cylinder's near side projects downward when viewed from above.
+        angle: Math.PI - knot.point(tick).angle,
         level: -.5 * Math.cos(Math.PI * tick / knot.leads),
         r: radius + 6 - 4 * Math.sin(Math.PI * tick / knot.leads) * Math.cos(Math.PI * tick)
       };
@@ -469,6 +470,7 @@ function buildSnapshotPdf(snapshots) {
 function createSnapshotAlbum() {
   const key = 'turks-head-snapshots-v1';
   const grid = document.querySelector('#snapshot-grid');
+  const section = grid.closest('.snapshot-album');
   const status = document.querySelector('#album-status');
   const exportButton = document.querySelector('#export-snapshots');
   const selected = new Set();
@@ -487,7 +489,7 @@ function createSnapshotAlbum() {
       : 'No snapshots yet.');
   }
 
-  function show(snapshot, index, announce = true) {
+  function show(snapshot, index) {
     const figure = document.createElement('figure');
     figure.className = 'snapshot-card';
     const image = document.createElement('img');
@@ -501,10 +503,11 @@ function createSnapshotAlbum() {
     const label = document.createElement('label');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
+    checkbox.checked = selected.has(snapshot);
     checkbox.setAttribute('aria-label', `Select snapshot ${index + 1}, ${title}`);
     checkbox.addEventListener('change', () => {
-      if (checkbox.checked) selected.add(index);
-      else selected.delete(index);
+      if (checkbox.checked) selected.add(snapshot);
+      else selected.delete(snapshot);
       updateStatus();
     });
     label.append(checkbox, title);
@@ -515,14 +518,38 @@ function createSnapshotAlbum() {
     download.download = `turks-head-${snapshot.leads}L-${snapshot.bights}B-${index + 1}.jpg`;
     download.textContent = 'Download JPG';
     download.setAttribute('aria-label', `Download snapshot ${index + 1} as JPG`);
-    caption.append(label, detail, download);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove snapshot ${index + 1}, ${title}`);
+    remove.addEventListener('click', () => {
+      snapshots.splice(index, 1);
+      selected.delete(snapshot);
+      grid.replaceChildren();
+      snapshots.forEach(show);
+      save('Snapshot removed.');
+      const buttons = grid.querySelectorAll('button');
+      (buttons[Math.min(index, buttons.length - 1)] ?? document.querySelector('#knot-snapshot')).focus();
+    });
+    const actions = document.createElement('div');
+    actions.className = 'snapshot-actions';
+    actions.append(download, remove);
+    caption.append(label, detail, actions);
     figure.append(image, caption);
     grid.append(figure);
-    if (announce) updateStatus();
+  }
+
+  function save(message) {
+    try {
+      localStorage.setItem(key, JSON.stringify(snapshots));
+      updateStatus(`${message} ${snapshots.length} saved · ${selected.size} selected`);
+    } catch {
+      updateStatus(`${message} Browser storage is unavailable or full. Changes apply to this session only.`);
+    }
   }
 
   exportButton.addEventListener('click', () => {
-    const images = snapshots.filter((_, index) => selected.has(index));
+    const images = snapshots.filter(snapshot => selected.has(snapshot));
     if (!images.length) return;
     const url = URL.createObjectURL(buildSnapshotPdf(images));
     const download = document.createElement('a');
@@ -532,7 +559,7 @@ function createSnapshotAlbum() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  snapshots.forEach((snapshot, index) => show(snapshot, index, false));
+  snapshots.forEach(show);
   updateStatus();
 
   return {
@@ -540,12 +567,8 @@ function createSnapshotAlbum() {
       const index = snapshots.length;
       snapshots.push(snapshot);
       show(snapshot, index);
-      try {
-        localStorage.setItem(key, JSON.stringify(snapshots));
-        updateStatus(`Snapshot added. ${snapshots.length} saved · ${selected.size} selected`);
-      } catch {
-        updateStatus('Snapshot added for this session. Browser storage is unavailable or full. Download it to keep a copy.');
-      }
+      save('Snapshot added.');
+      section.scrollIntoView({ block: 'nearest' });
     }
   };
 }

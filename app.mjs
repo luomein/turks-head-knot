@@ -532,7 +532,9 @@ function createKnotPreview() {
     selected = activeRun;
     updateFlatStep(value);
     table.querySelectorAll('.run-button').forEach((control, i) => {
-      if (i === selected) control.setAttribute('aria-current', 'step');
+      const isCurrent = i === step - 1;
+      control.closest('tr').classList.toggle('current-step', isCurrent);
+      if (isCurrent) control.setAttribute('aria-current', 'step');
       else control.removeAttribute('aria-current');
     });
     slider.value = value;

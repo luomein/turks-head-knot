@@ -831,6 +831,7 @@ function render(knot, direction, refreshPreview = true) {
     crossings.textContent = run.visits.map(visit => visit.instruction).join(' ') || t('instructions.noCrossings');
     button.addEventListener('click', event => {
       event.preventDefault();
+      resultTabs.show3D();
       preview.jump(index + 1, index);
       document.querySelector('#knot-3d').scrollIntoView({ block: 'nearest' });
     });
@@ -960,6 +961,55 @@ document.querySelector('#pin').addEventListener('click', () => {
   }
   document.querySelector('.workspace').scrollIntoView({ block: 'nearest' });
 });
+
+function createResultTabs() {
+  const tabList = results.querySelector('.result-tabs');
+  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+  const layout = results.querySelector('.layout');
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const narrow = matchMedia('(max-width: 760px)');
+  const isTabbed = () => narrow.matches && document.documentElement.dataset.nativePlatform !== 'macos';
+
+  function select(index, focus = false) {
+    layout.dataset.activePanel = panels[index].id;
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+    });
+    if (focus) tabs[index].focus({ preventScroll: true });
+  }
+
+  function updatePanelRoles() {
+    panels.forEach((panel, i) => {
+      if (isTabbed()) panel.setAttribute('role', 'tabpanel');
+      else panel.removeAttribute('role');
+      panel.setAttribute('aria-labelledby', isTabbed() ? tabs[i].id : panel.querySelector('h2').id);
+    });
+  }
+
+  tabs.forEach((tab, index) => tab.addEventListener('click', () => select(index)));
+  tabList.addEventListener('keydown', event => {
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const shortcuts = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1
+    };
+    if (!Object.hasOwn(shortcuts, event.key)) return;
+    event.preventDefault();
+    select(shortcuts[event.key], true);
+  });
+  narrow.addEventListener('change', updatePanelRoles);
+  updatePanelRoles();
+
+  return { show3D() {
+    if (isTabbed()) select(0, true);
+  } };
+}
+
+const resultTabs = createResultTabs();
 
 for (const [id, language] of Object.entries(dictionary.locales)) languageSelect.add(new Option(language.name, id));
 for (const id of Object.keys(dictionary.cultures)) cultureSelect.add(new Option('', id));

@@ -9,7 +9,8 @@
         "description": "Draw a flat Turk’s head knot and generate single-strand tying instructions.",
         "intro": "Draw a flat knot and follow the cord one run at a time.",
         "geometryCredit": "Flat Turk’s head knot geometry by Skip Pennock",
-        "language": "Language"
+        "language": "Language",
+        "knotViews": "Knot views"
       },
       "generator": {
         "leads": "Leads",
@@ -119,7 +120,8 @@
         "description": "英文繩結名稱：Turk’s Head Knot (土耳其頭巾結)",
         "intro": "英文繩結名稱：Turk’s Head Knot (土耳其頭巾結)",
         "geometryCredit": "平面土耳其頭巾結幾何模型由 Skip Pennock 提出",
-        "language": "語言"
+        "language": "語言",
+        "knotViews": "繩結檢視"
       },
       "generator": {
         "leads": "繞圈數",

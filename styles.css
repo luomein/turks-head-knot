@@ -139,3 +139,32 @@ footer a { color: var(--muted); }
 
 .knot-options summary { cursor: pointer; color: var(--ink); font-weight: 650; }
 .knot-options-fields { display: grid; gap: .7rem; padding-top: .65rem; }
+
+.result-tabs { display: none; }
+@media (max-width: 760px) {
+  html:not([data-native-platform="macos"]) .result-tabs {
+    display: flex;
+    gap: .35rem;
+    margin-top: 1rem;
+  }
+  .result-tabs button {
+    flex: 1;
+    min-height: 2.75rem;
+    padding: .4rem;
+    border: 1px solid var(--rule);
+    border-radius: .35rem;
+    color: var(--ink);
+    background: var(--paper);
+    cursor: pointer;
+  }
+  .result-tabs button[aria-selected="true"] {
+    color: white;
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  html:not([data-native-platform="macos"]) .layout[data-active-panel="panel-knot-3d"] > :not(#panel-knot-3d),
+  html:not([data-native-platform="macos"]) .layout[data-active-panel="panel-knot-flat"] > :not(#panel-knot-flat),
+  html:not([data-native-platform="macos"]) .layout[data-active-panel="panel-knot-instructions"] > :not(#panel-knot-instructions) {
+    display: none;
+  }
+}

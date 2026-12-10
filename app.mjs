@@ -80,6 +80,7 @@ const table = document.querySelector('#runs');
 const results = document.querySelector('#results');
 const error = document.querySelector('#error');
 const summary = document.querySelector('#summary');
+let updateFlatStep = () => {};
 const preview = createKnotPreview();
 const svgNamespace = 'http://www.w3.org/2000/svg';
 
@@ -112,23 +113,46 @@ function renderDiagram(knot, container = diagram) {
   }, container);
   svg.style.minWidth = bights > 14 ? '560px' : '0';
   const width = Math.min(9, 75 / Math.max(leads, bights));
-  runs.forEach(run => {
+  const guides = svgElement('g', { class: 'run-guides', fill: 'none' }, svg);
+  const cords = runs.map(run => {
     const group = svgElement('g', { class: 'run', fill: 'none', 'stroke-linejoin': 'round' }, svg);
-    let start = run.start;
-    let path = '';
-    // Break only the under-strand. The over-strand keeps the color of its own run.
-    for (const visit of run.visits.filter(visit => !visit.over)) {
+    const gaps = run.visits.filter(visit => !visit.over).map(visit => {
       const a = tangent(point, visit.tick);
       const b = tangent(point, visit.partner);
       const normalSpeed = Math.abs(a.x * b.y - a.y * b.x) / Math.hypot(b.x, b.y);
       const gap = Math.min(.42, (width / 2 + 2) / normalSpeed);
-      path += arc(point, start, visit.tick - gap, 10);
-      start = visit.tick + gap;
-    }
-    path += arc(point, start, run.end, 10);
-    svgElement('path', { d: path, stroke: '#28312f', 'stroke-width': width }, group);
-    svgElement('path', { d: path, stroke: run.color, 'stroke-width': width * .77 }, group);
+      return { start: visit.tick - gap, end: visit.tick + gap, partner: visit.partner };
+    });
+    const outline = svgElement('path', { stroke: '#28312f', 'stroke-width': width }, group);
+    const color = svgElement('path', { stroke: run.color, 'stroke-width': width * .77 }, group);
+    const guide = container === diagram ? svgElement('path', {
+      d: arc(point, run.start, run.end, 10), stroke: run.color, 'stroke-width': width * .64
+    }, guides) : null;
+    return { run, group, outline, color, gaps, guide };
   });
+
+  function showRuns(step, emphasize = true) {
+    const laidThrough = runs[step - 1]?.end ?? 0;
+    for (const [index, { run, group, outline, color, gaps, guide }] of cords.entries()) {
+      const state = index >= step ? 'upcoming' : emphasize && index === step - 1 ? 'current' : 'completed';
+      group.dataset.runState = state;
+      if (guide) guide.classList.toggle('upcoming', state === 'upcoming');
+      if (state === 'upcoming') continue;
+      let start = run.start;
+      let path = '';
+      // A crossing opens a gap only after both strands have been laid.
+      for (const gap of gaps) {
+        if (gap.partner >= laidThrough) continue;
+        path += arc(point, start, gap.start, 10);
+        start = gap.end;
+      }
+      path += arc(point, start, run.end, 10);
+      outline.setAttribute('d', path);
+      color.setAttribute('d', path);
+    }
+  }
+
+  showRuns(runs.length, false);
 
   for (const [index, run] of runs.entries()) {
     const turn = point(run.start);
@@ -146,6 +170,7 @@ function renderDiagram(knot, container = diagram) {
     }, svg);
     label.textContent = run.label;
   }
+  return showRuns;
 }
 
 function createKnotPreview() {
@@ -505,7 +530,7 @@ function createKnotPreview() {
   function showStep(value, activeRun = -1) {
     step = value;
     selected = activeRun;
-    diagram.querySelectorAll('.run').forEach((cord, i) => cord.classList.toggle('muted', selected !== -1 && i !== selected));
+    updateFlatStep(value);
     table.querySelectorAll('.run-button').forEach((control, i) => {
       if (i === selected) control.setAttribute('aria-current', 'step');
       else control.removeAttribute('aria-current');
@@ -775,11 +800,9 @@ function createSnapshotAlbum() {
 const album = createSnapshotAlbum();
 
 function render(knot, direction, refreshPreview = true) {
-  if (refreshPreview) preview.load(knot);
-  else preview.localize();
   diagram.replaceChildren();
   table.replaceChildren();
-  renderDiagram(knot);
+  updateFlatStep = renderDiagram(knot);
   knot.runs.forEach((run, index) => {
     const row = table.insertRow();
     const cell = row.insertCell();
@@ -803,6 +826,8 @@ function render(knot, direction, refreshPreview = true) {
       document.querySelector('#knot-3d').scrollIntoView({ block: 'nearest' });
     });
   });
+  if (refreshPreview) preview.load(knot);
+  else preview.localize();
   summary.textContent = t('generator.summary', { ...knot, crossings: knot.visits.length / 2, direction: directionName(direction) });
 }
 

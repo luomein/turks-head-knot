@@ -32,7 +32,14 @@ form button { padding-inline: 1rem; background: var(--ink); border-color: var(--
 #diagram { overflow: auto; }
 #diagram svg { width: 100%; display: block; max-height: 42rem; margin: auto; }
 #diagram text { fill: #202b28; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
-#diagram .run.muted { opacity: .18; }
+#diagram .run[data-run-state="completed"] { opacity: .67; }
+#diagram .run[data-run-state="upcoming"], .run-guides path:not(.upcoming) { display: none; }
+.run-guides path.upcoming { opacity: .3; stroke-dasharray: 8 7; }
+.diagram-progress-key { display: flex; flex-wrap: wrap; gap: .4rem .9rem; padding-top: 0; border-top: 0; list-style: none; }
+.diagram-progress-key li { display: flex; gap: .35rem; align-items: center; color: var(--muted); }
+.diagram-progress-key li::before { content: ''; width: 1rem; border-top: .15rem solid currentColor; }
+.diagram-progress-key .current::before { border-top-width: .24rem; }
+.diagram-progress-key .upcoming::before { border-top-style: dashed; opacity: .65; }
 .key { margin: 0; border-top: 1px solid var(--rule); font-size: .88rem; }
 .crossing-key { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .4rem; color: var(--muted); }
 .crossing-key dt { text-align: center; font-weight: 700; }

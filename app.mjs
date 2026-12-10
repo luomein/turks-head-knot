@@ -532,8 +532,28 @@ function createKnotPreview() {
     play.title = label;
   }
 
+  function faceRun(run) {
+    const strand = strands[run];
+    const middle = Math.floor(strand.length / 2);
+    let point = strand[middle];
+    if (surface.value === 'torus') {
+      // Favor the middle of the run, but aim at its outer face if a drag
+      // has moved the midpoint into the hole.
+      for (let i = 1; Math.abs(point.level) > .2 && i <= middle; i++) {
+        const before = strand[middle - i];
+        const after = strand[middle + i] ?? before;
+        const candidate = Math.abs(before.level) <= Math.abs(after.level) ? before : after;
+        if (Math.abs(candidate.level) < Math.abs(point.level)) point = candidate;
+      }
+      const meridian = point.level * meridianSpan;
+      pitch = Math.sign(Math.abs(meridian) < .01 ? 1 : meridian) * Math.max(.72, Math.min(1.15, Math.abs(meridian)));
+    }
+    yaw = wrapped(point.angle);
+  }
+
   function jump(value, activeRun) {
     pause();
+    if (activeRun !== undefined) faceRun(activeRun);
     showStep(value, activeRun);
   }
 

@@ -112,7 +112,7 @@ function renderDiagram(knot, container = diagram) {
   }, container);
   svg.style.minWidth = bights > 14 ? '560px' : '0';
   const width = Math.min(9, 75 / Math.max(leads, bights));
-  const cords = runs.map(run => {
+  runs.forEach(run => {
     const group = svgElement('g', { class: 'run', fill: 'none', 'stroke-linejoin': 'round' }, svg);
     let start = run.start;
     let path = '';
@@ -128,7 +128,6 @@ function renderDiagram(knot, container = diagram) {
     path += arc(point, start, run.end, 10);
     svgElement('path', { d: path, stroke: '#28312f', 'stroke-width': width }, group);
     svgElement('path', { d: path, stroke: run.color, 'stroke-width': width * .77 }, group);
-    return group;
   });
 
   for (const [index, run] of runs.entries()) {
@@ -147,19 +146,23 @@ function renderDiagram(knot, container = diagram) {
     }, svg);
     label.textContent = run.label;
   }
-  return cords;
 }
 
 function createKnotPreview() {
   const canvas = document.querySelector('#knot-3d');
   const context = canvas.getContext('2d');
   const heightInput = document.querySelector('#knot-height');
+  const surface = document.querySelector('#knot-surface');
+  const previous = document.querySelector('#knot-previous');
+  const next = document.querySelector('#knot-next');
   const slider = document.querySelector('#knot-step');
   const play = document.querySelector('#knot-play');
   const undo = document.querySelector('#knot-undo');
   const snapshot = document.querySelector('#knot-snapshot');
   const status = document.querySelector('#knot-step-label');
   const radius = 100;
+  const tubeRadius = 34;
+  const meridianSpan = 1.65 * Math.PI;
   const tau = 2 * Math.PI;
   let runs = [];
   let strands = [];
@@ -205,11 +208,77 @@ function createKnotPreview() {
     return Math.abs(capY) <= side ? capDepth : -Infinity;
   }
 
+  function torusDepth({ x, up }) {
+    const start = (radius + tubeRadius) ** 2 - x ** 2 - up ** 2;
+    if (start < 0) return -Infinity;
+    const edge = Math.sqrt(start);
+    let depth = edge;
+    // Walk the viewing ray by the signed distance to the solid ring.
+    for (let i = 0; i < 64 && depth >= -edge; i++) {
+      const y = depth * view.cos - up * view.sin;
+      const z = up * view.cos + depth * view.sin;
+      const distance = Math.hypot(Math.hypot(x, y) - radius, z) - tubeRadius;
+      if (distance < .04) return depth;
+      depth -= distance;
+    }
+    return -Infinity;
+  }
+
+  function projectCord(point) {
+    if (surface.value === 'cylinder') return project(point.angle, point.r, height * point.level);
+    const meridian = point.level * meridianSpan;
+    const radialOffset = tubeRadius + point.r - radius;
+    return project(point.angle, radius + radialOffset * Math.cos(meridian), radialOffset * Math.sin(meridian));
+  }
+
+  function surfaceDepth(p) {
+    return surface.value === 'torus' ? torusDepth(p) : cylinderDepth(p);
+  }
+
+  function drawTorus() {
+    const around = 72;
+    const across = 36;
+    const mesh = Array.from({ length: around }, (_, i) => {
+      const angle = yaw + tau * i / around;
+      return Array.from({ length: across }, (_, j) => {
+        const meridian = tau * j / across;
+        return project(angle, radius + tubeRadius * Math.cos(meridian), tubeRadius * Math.sin(meridian));
+      });
+    });
+    const faces = [];
+    for (let i = 0; i < around; i++) for (let j = 0; j < across; j++) {
+      const angle = tau * (i + .5) / around;
+      const meridian = tau * (j + .5) / across;
+      const facing = Math.cos(meridian) * Math.cos(angle) * view.cos + Math.sin(meridian) * view.sin;
+      if (facing <= 0) continue;
+      const next = mesh[(i + 1) % around];
+      const k = (j + 1) % across;
+      const vertices = [mesh[i][j], mesh[i][k], next[k], next[j]];
+      const depth = (vertices[0].depth + vertices[2].depth) / 2;
+      const light = 72 + 15 * facing + 5 * Math.sin(meridian);
+      faces.push({ vertices, depth, color: `hsl(147 9% ${light}%)` });
+    }
+    faces.sort((a, b) => a.depth - b.depth);
+    context.lineWidth = .6;
+    for (const face of faces) {
+      polygon(face.vertices, face.color);
+      context.strokeStyle = face.color;
+      context.stroke();
+    }
+  }
+
   function surfaceAt(position) {
     const p = ray(position.x, position.y);
+    if (surface.value === 'torus') {
+      const depth = torusDepth(p);
+      if (!Number.isFinite(depth)) return null;
+      const y = depth * view.cos - p.up * view.sin;
+      const z = p.up * view.cos + depth * view.sin;
+      return { angle: yaw + Math.atan2(p.x, y), level: Math.atan2(z, Math.hypot(p.x, y) - radius) / meridianSpan };
+    }
     const x = Math.max(-radius, Math.min(radius, p.x));
     const y = Math.sqrt(radius ** 2 - x ** 2);
-    return { angle: yaw + Math.atan2(x, y), z: (p.up + y * view.sin) / view.cos };
+    return { angle: yaw + Math.atan2(x, y), level: (p.up + y * view.sin) / (view.cos * height) };
   }
 
   function polygon(vertices, color) {
@@ -253,19 +322,21 @@ function createKnotPreview() {
     context.save();
     const half = height / 2 + 12;
     const cordWidth = Math.min(4, 64 / Math.max(1, runs.length));
-    view = { center: width / 2, scale: width / (2 * (Math.hypot(radius, half) + 16)),
-      sin: Math.sin(pitch), cos: Math.cos(pitch), half };
-    drawCylinder();
+    const extent = surface.value === 'torus' ? radius + tubeRadius : Math.hypot(radius, half);
+    view = { center: width / 2, scale: width / (2 * (extent + 16)),
+      sin: Math.sin(pitch), cos: Math.cos(pitch), half, torus: surface.value === 'torus' };
+    if (surface.value === 'torus') drawTorus();
+    else drawCylinder();
     visible = [];
     strands.slice(0, step).forEach((strand, run) => {
-      let start = project(strand[0].angle, strand[0].r, height * strand[0].level);
+      let start = projectCord(strand[0]);
       for (let i = 1; i < strand.length; i++) {
         const point = strand[i];
-        const end = project(point.angle, point.r, height * point.level);
+        const end = projectCord(point);
         const x = (start.x + end.x) / 2;
         const y = (start.y + end.y) / 2;
         const depth = (start.depth + end.depth) / 2;
-        if (depth >= cylinderDepth(ray(x, y))) visible.push({ start, end, point, x, y, depth, run });
+        if (depth >= surfaceDepth(ray(x, y))) visible.push({ start, end, point, x, y, depth, run });
         start = end;
       }
     });
@@ -298,8 +369,8 @@ function createKnotPreview() {
     for (let i = 0; i <= step && i < runs.length; i++) {
       // During playback, the last turn belongs to the endpoint just laid.
       const point = i === step ? strands[i - 1].at(-1) : strands[i][0];
-      const p = project(point.angle, point.r, height * point.level);
-      if (p.depth < cylinderDepth(ray(p.x, p.y))) continue;
+      const p = projectCord(point);
+      if (p.depth < surfaceDepth(ray(p.x, p.y))) continue;
       const label = runs[i].label;
       const pad = context.measureText(label).width / 2 + 3;
       const x = Math.max(pad, Math.min(width - pad, p.x));
@@ -372,7 +443,9 @@ function createKnotPreview() {
         const angle = anchor.angle;
         const level = anchor.level;
         const dAngle = Math.max(-.14, Math.min(.14, wrapped(surface.angle - drag.surface.angle)));
-        const dLevel = Math.max(-.12, Math.min(.12, (surface.z - drag.surface.z) / height));
+        const delta = surface.level - drag.surface.level;
+        const levelChange = view.torus ? wrapped(delta * meridianSpan) / meridianSpan : delta;
+        const dLevel = Math.max(-.12, Math.min(.12, levelChange));
         if (dAngle === 0 && dLevel === 0) return;
         if (!drag.recorded) {
           history.push(strands.map(strand => strand.map(({ angle, level }) => [angle, level])));
@@ -429,9 +502,17 @@ function createKnotPreview() {
     });
   });
 
-  function showStep(value) {
+  function showStep(value, activeRun = -1) {
     step = value;
+    selected = activeRun;
+    diagram.querySelectorAll('.run').forEach((cord, i) => cord.classList.toggle('muted', selected !== -1 && i !== selected));
+    table.querySelectorAll('.run-button').forEach((control, i) => {
+      if (i === selected) control.setAttribute('aria-current', 'step');
+      else control.removeAttribute('aria-current');
+    });
     slider.value = value;
+    previous.disabled = value === 0;
+    next.disabled = value === runs.length;
     const run = runs[value - 1];
     status.value = t('cylinder.stepStatus', { step: value, total: runs.length, run: run ? `${run.label} → ${run.to}` : t('cylinder.start') });
     slider.setAttribute('aria-valuetext', status.value);
@@ -441,8 +522,29 @@ function createKnotPreview() {
   function pause() {
     clearInterval(timer);
     timer = undefined;
-    play.textContent = t('cylinder.play');
+    updatePlayButton(false);
   }
+
+  function updatePlayButton(playing) {
+    const label = t(playing ? 'cylinder.pause' : 'cylinder.play');
+    play.textContent = playing ? 'Ⅱ' : '▶';
+    play.setAttribute('aria-label', label);
+    play.title = label;
+  }
+
+  function jump(value, activeRun) {
+    pause();
+    showStep(value, activeRun);
+  }
+
+  previous.addEventListener('click', () => jump(Math.max(0, step - 1)));
+  next.addEventListener('click', () => jump(Math.min(runs.length, step + 1)));
+  surface.addEventListener('change', () => {
+    document.querySelector('#knot-height-control').hidden = surface.value === 'torus';
+    heightInput.disabled = surface.value === 'torus';
+    pitch = surface.value === 'torus' ? .9 : .36;
+    draw();
+  });
 
   play.addEventListener('click', () => {
     if (timer !== undefined) {
@@ -450,7 +552,7 @@ function createKnotPreview() {
       return;
     }
     if (step === runs.length) showStep(0);
-    play.textContent = t('cylinder.pause');
+    updatePlayButton(true);
     timer = setInterval(() => {
       showStep(step + 1);
       if (step === runs.length) pause();
@@ -490,13 +592,8 @@ function createKnotPreview() {
     showStep(runs.length);
   }
 
-  function highlight(run) {
-    selected = run;
-    draw();
-  }
-
-  return { load, highlight, pause, localize() {
-    play.textContent = t(timer === undefined ? 'cylinder.play' : 'cylinder.pause');
+  return { load, pause, jump, localize() {
+    updatePlayButton(timer !== undefined);
     showStep(step);
   } };
 }
@@ -659,22 +756,18 @@ const album = createSnapshotAlbum();
 
 function render(knot, direction, refreshPreview = true) {
   if (refreshPreview) preview.load(knot);
-  else {
-    preview.highlight(-1);
-    preview.localize();
-  }
+  else preview.localize();
   diagram.replaceChildren();
   table.replaceChildren();
-  const cords = renderDiagram(knot);
-  let selected = -1;
-  const buttons = knot.runs.map((run, index) => {
+  renderDiagram(knot);
+  knot.runs.forEach((run, index) => {
     const row = table.insertRow();
     const cell = row.insertCell();
-    const button = document.createElement('button');
-    button.type = 'button';
+    const button = document.createElement('a');
+    button.href = '#knot-3d';
     button.className = 'run-button';
     button.dataset.trailEvent = 'select-run';
-    button.setAttribute('aria-pressed', 'false');
+
     const swatch = document.createElement('span');
     swatch.className = 'swatch';
     swatch.style.backgroundColor = run.color;
@@ -684,13 +777,11 @@ function render(knot, direction, refreshPreview = true) {
     const crossings = row.insertCell();
     crossings.className = 'crossings';
     crossings.textContent = run.visits.map(visit => visit.instruction).join(' ') || t('instructions.noCrossings');
-    button.addEventListener('click', () => {
-      selected = selected === index ? -1 : index;
-      cords.forEach((cord, i) => cord.classList.toggle('muted', selected !== -1 && i !== selected));
-      preview.highlight(selected);
-      buttons.forEach((control, i) => control.setAttribute('aria-pressed', String(i === selected)));
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      preview.jump(index + 1, index);
+      document.querySelector('#knot-3d').scrollIntoView({ block: 'nearest' });
     });
-    return button;
   });
   summary.textContent = t('generator.summary', { ...knot, crossings: knot.visits.length / 2, direction: directionName(direction) });
 }

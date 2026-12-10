@@ -34,18 +34,23 @@
         "heading": "3D knot",
         "snapshot": "Snapshot",
         "undoDrag": "Undo drag",
-        "accessibleLabel": "Turk’s head knot on a rotatable cylinder with labeled A and B turns",
-        "help": "Drag the background to rotate, or use the arrow keys. Drag a visible strand to move it along the cylinder.",
+        "accessibleLabel": "Turk’s head knot on a rotatable surface with labeled A and B turns",
+        "help": "Drag the background or use the arrow keys to rotate. Drag a visible strand to move it along the surface.",
         "height": "Height (diagram units)",
         "step": "Step",
         "start": "Start",
         "stepStatus": "{step} of {total} · {run}",
         "play": "Play",
-        "pause": "Pause"
+        "pause": "Pause",
+        "surface": "Surface",
+        "cylinder": "Cylinder",
+        "torus": "Torus",
+        "previous": "Previous run",
+        "next": "Next run"
       },
       "instructions": {
         "heading": "Tying instructions",
-        "help": "Start at A1. Read each run from left to right. Select a run to highlight it in both diagrams.",
+        "help": "Start at A1 and read each run from left to right. Select a run to jump to that step and highlight it in both diagrams.",
         "run": "Run",
         "crossings": "Crossings",
         "over": "Over",
@@ -104,9 +109,9 @@
       "name": "繁體中文",
       "site": {
         "title": "編織環產生器",
-        "description": "英文繩結名稱：Turk’s Head Knot (土耳其頭結)",
-        "intro": "",
-        "geometryCredit": "平面土耳其頭結幾何模型由 Skip Pennock 提出",
+        "description": "英文繩結名稱：Turk’s Head Knot (土耳其頭巾結)",
+        "intro": "英文繩結名稱：Turk’s Head Knot (土耳其頭巾結)",
+        "geometryCredit": "平面土耳其頭巾結幾何模型由 Skip Pennock 提出",
         "language": "語言"
       },
       "generator": {
@@ -125,25 +130,30 @@
       },
       "flat": {
         "heading": "平面圖",
-        "accessibleLabel": "{leads} 圈、{bights} 個反折點的平面土耳其頭結圖",
+        "accessibleLabel": "{leads} 圈、{bights} 個反折點的平面土耳其巾頭結圖",
         "turnKey": "A 表示內側反折點，B 表示外側反折點。"
       },
       "cylinder": {
         "heading": "3D 立體圖",
         "snapshot": "儲存畫面",
         "undoDrag": "上一步",
-        "accessibleLabel": "可旋轉圓柱",
-        "help": "拖曳背景或按方向鍵即可旋轉。拖曳看得見的繩段，即可沿圓柱表面移動它。",
+        "accessibleLabel": "可旋轉表面上的繩結，標有 A 與 B 反折點",
+        "help": "拖曳背景或按方向鍵即可旋轉。拖曳看得見的繩段，即可沿表面移動它。",
         "height": "高度（圖示單位）",
         "step": "步驟",
         "start": "起點",
         "stepStatus": "第 {step} 步，共 {total} 步 · {run}",
         "play": "播放",
-        "pause": "暫停"
+        "pause": "暫停",
+        "surface": "表面",
+        "cylinder": "圓柱",
+        "torus": "環面",
+        "previous": "上一段",
+        "next": "下一段"
       },
       "instructions": {
         "heading": "步驟",
-        "help": "從 A1 開始，由左至右讀取每段的交叉順序。選取任一段，即可在兩個圖示中標示該段。",
+        "help": "從 A1 開始，由左至右讀取每段的交叉順序。選取任一段，即可跳到該步驟並在兩個圖示中標示該段。",
         "run": "繩段",
         "crossings": "交叉順序",
         "over": "從上方跨過（壓）",

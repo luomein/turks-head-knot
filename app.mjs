@@ -43,6 +43,7 @@ function applyLanguage() {
 function renderGlossary() {
   const profile = dictionary.cultures[culture];
   const glossary = document.querySelector('#craft-glossary');
+  if (cultureSelect.closest('label').hidden) return;
   const termsList = document.querySelector('#craft-terms');
   document.querySelector('#craft-variety').textContent = localValue(profile.variety, profile.fallbackLocale);
   termsList.replaceChildren();
@@ -178,6 +179,7 @@ function createKnotPreview() {
   const context = canvas.getContext('2d');
   const heightInput = document.querySelector('#knot-height');
   const surface = document.querySelector('#knot-surface');
+  const orientation = document.querySelector('#knot-orientation');
   const previous = document.querySelector('#knot-previous');
   const next = document.querySelector('#knot-next');
   const slider = document.querySelector('#knot-step');
@@ -249,9 +251,13 @@ function createKnotPreview() {
     return -Infinity;
   }
 
+  function verticalSign() {
+    return orientation.value === 'a-top' ? -1 : 1;
+  }
+
   function projectCord(point) {
-    if (surface.value === 'cylinder') return project(point.angle, point.r, height * point.level);
-    const meridian = point.level * meridianSpan;
+    if (surface.value === 'cylinder') return project(point.angle, point.r, height * point.level * verticalSign());
+    const meridian = point.level * meridianSpan * verticalSign();
     const radialOffset = tubeRadius + point.r - radius;
     return project(point.angle, radius + radialOffset * Math.cos(meridian), radialOffset * Math.sin(meridian));
   }
@@ -299,11 +305,11 @@ function createKnotPreview() {
       if (!Number.isFinite(depth)) return null;
       const y = depth * view.cos - p.up * view.sin;
       const z = p.up * view.cos + depth * view.sin;
-      return { angle: yaw + Math.atan2(p.x, y), level: Math.atan2(z, Math.hypot(p.x, y) - radius) / meridianSpan };
+      return { angle: yaw + Math.atan2(p.x, y), level: verticalSign() * Math.atan2(z, Math.hypot(p.x, y) - radius) / meridianSpan };
     }
     const x = Math.max(-radius, Math.min(radius, p.x));
     const y = Math.sqrt(radius ** 2 - x ** 2);
-    return { angle: yaw + Math.atan2(x, y), level: (p.up + y * view.sin) / (view.cos * height) };
+    return { angle: yaw + Math.atan2(x, y), level: verticalSign() * (p.up + y * view.sin) / (view.cos * height) };
   }
 
   function polygon(vertices, color) {
@@ -399,7 +405,7 @@ function createKnotPreview() {
       const label = runs[i].label;
       const pad = context.measureText(label).width / 2 + 3;
       const x = Math.max(pad, Math.min(width - pad, p.x));
-      const y = Math.max(fontSize, Math.min(width - fontSize, p.y + (i % 2 ? -1 : 1) * (fontSize + 2)));
+      const y = Math.max(fontSize, Math.min(width - fontSize, p.y + (i % 2 ? -1 : 1) * verticalSign() * (fontSize + 2)));
       context.beginPath();
       context.moveTo(p.x, p.y);
       context.lineTo(x, y);
@@ -572,7 +578,7 @@ function createKnotPreview() {
         const candidate = Math.abs(before.level) <= Math.abs(after.level) ? before : after;
         if (Math.abs(candidate.level) < Math.abs(point.level)) point = candidate;
       }
-      const meridian = point.level * meridianSpan;
+      const meridian = point.level * meridianSpan * verticalSign();
       pitch = Math.sign(Math.abs(meridian) < .01 ? 1 : meridian) * Math.max(.72, Math.min(1.15, Math.abs(meridian)));
     }
     yaw = wrapped(point.angle);
@@ -586,6 +592,7 @@ function createKnotPreview() {
 
   previous.addEventListener('click', () => jump(Math.max(0, step - 1)));
   next.addEventListener('click', () => jump(Math.min(runs.length, step + 1)));
+  orientation.addEventListener('change', draw);
   surface.addEventListener('change', () => {
     document.querySelector('#knot-height-control').hidden = surface.value === 'torus';
     heightInput.disabled = surface.value === 'torus';

@@ -136,3 +136,6 @@ footer a { color: var(--muted); }
 #runs .current-step { background: #e3ece2; }
 #runs .current-step td:first-child { box-shadow: inset 3px 0 var(--ink); }
 #runs .current-step .run-button { font-weight: 650; }
+
+.knot-options summary { cursor: pointer; color: var(--ink); font-weight: 650; }
+.knot-options-fields { display: grid; gap: .7rem; padding-top: .65rem; }

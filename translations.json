@@ -52,7 +52,8 @@
         "next": "Next run",
         "turnPosition": "Turn position",
         "aOnTop": "A on top, B on bottom",
-        "bOnTop": "B on top, A on bottom"
+        "bOnTop": "B on top, A on bottom",
+        "options": "Options"
       },
       "instructions": {
         "heading": "Tying instructions",
@@ -161,7 +162,8 @@
         "next": "下一段",
         "turnPosition": "反折點位置",
         "aOnTop": "A 在上、B 在下",
-        "bOnTop": "B 在上、A 在下"
+        "bOnTop": "B 在上、A 在下",
+        "options": "其他選項"
       },
       "instructions": {
         "heading": "步驟",

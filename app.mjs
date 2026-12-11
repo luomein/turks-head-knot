@@ -211,6 +211,7 @@ function createKnotPreview() {
   const canvas = document.querySelector('#knot-3d');
   const context = canvas.getContext('2d');
   const heightInput = document.querySelector('#knot-height');
+  const liftInput = document.querySelector('#crossing-lift');
   const surface = document.querySelector('#knot-surface');
   const orientation = document.querySelector('#knot-orientation');
   const previous = document.querySelector('#knot-previous');
@@ -222,7 +223,7 @@ function createKnotPreview() {
   const status = document.querySelector('#knot-step-label');
   const radius = 100;
   const tubeRadius = 34;
-  const crossingLift = 18;
+  let crossingLift = liftInput.valueAsNumber;
   const meridianSpan = 1.65 * Math.PI;
   const tau = 2 * Math.PI;
   let runs = [];
@@ -290,7 +291,7 @@ function createKnotPreview() {
   }
 
   function projectCord(point) {
-    const offset = 4 + (step >= point.liftAtStep ? point.lift : 0);
+    const offset = 4 + (step >= point.liftAtStep ? point.liftWeight * crossingLift : 0);
     if (surface.value === 'cylinder') return project(point.angle, radius + offset, height * point.level * verticalSign());
     const meridian = point.level * meridianSpan * verticalSign();
     const radialOffset = tubeRadius + offset;
@@ -407,13 +408,16 @@ function createKnotPreview() {
       }
     });
     visible.sort((a, b) => a.depth - b.depth);
-    context.lineCap = 'round';
+    context.lineCap = 'butt';
     const mutedColors = selected === -1 ? [] : runs.map(run => `color-mix(in srgb, ${run.color} 45%, #dce0d6)`);
     for (const segment of visible) {
       const muted = selected !== -1 && selected !== segment.run;
       context.beginPath();
-      context.moveTo(segment.start.x, segment.start.y);
-      context.lineTo(segment.end.x, segment.end.y);
+      const dx = segment.end.x - segment.start.x;
+      const dy = segment.end.y - segment.start.y;
+      const overlap = .55 / (Math.hypot(dx, dy) || 1);
+      context.moveTo(segment.start.x - dx * overlap, segment.start.y - dy * overlap);
+      context.lineTo(segment.end.x + dx * overlap, segment.end.y + dy * overlap);
       context.strokeStyle = muted ? '#929d93' : '#28312f';
       context.lineWidth = Math.max(2, cordWidth * view.scale + 1.3);
       context.stroke();
@@ -657,6 +661,12 @@ function createKnotPreview() {
     draw();
   });
   heightInput.addEventListener('change', () => heightInput.reportValidity());
+  liftInput.addEventListener('input', () => {
+    if (!liftInput.validity.valid) return;
+    crossingLift = liftInput.valueAsNumber;
+    draw();
+  });
+  liftInput.addEventListener('change', () => liftInput.reportValidity());
   new ResizeObserver(draw).observe(canvas);
 
   function load(knot) {
@@ -668,19 +678,22 @@ function createKnotPreview() {
     selected = -1;
     drag = undefined;
     slider.max = runs.length;
-    const intervals = knot.leads * 12;
+    const samplesPerTick = Math.max(12, Math.min(36, Math.floor(10800 / knot.ticks)));
+    const intervals = knot.leads * samplesPerTick;
     const overCrossings = new Map(knot.visits.filter(visit => visit.over).map(visit => [visit.tick, visit]));
     strands = runs.map(run => Array.from({ length: intervals + 1 }, (_, i) => {
-      const tick = run.start + i / 12;
-      const crossing = overCrossings.get(Math.round(tick));
+      const tick = run.start + i / samplesPerTick;
+      const crossing = overCrossings.get(Math.floor(tick)) ?? overCrossings.get(Math.ceil(tick));
       const distance = crossing ? Math.abs(tick - crossing.tick) : Infinity;
-      const lift = distance < .58 ? crossingLift * Math.cos(Math.PI * distance / 1.16) ** 2 : 0;
+      // A wider lift with zero slope and curvature at its ends blends into the cord.
+      const blend = Math.max(0, 1 - distance / .88);
+      const liftWeight = blend ** 3 * (10 - 15 * blend + 6 * blend ** 2);
       return {
         // The cylinder's near side projects downward when viewed from above.
         angle: Math.PI - knot.point(tick).angle,
         level: -.5 * Math.cos(Math.PI * tick / knot.leads),
         // Keep the lift on the original piece of cord as the user drags it.
-        lift,
+        liftWeight,
         liftAtStep: crossing ? Math.floor(Math.max(crossing.tick, crossing.partner) / knot.leads) + 1 : Infinity
       };
     }));

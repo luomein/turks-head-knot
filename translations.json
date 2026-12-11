@@ -54,7 +54,8 @@
         "turnPosition": "Turn position",
         "aOnTop": "A on top, B on bottom",
         "bOnTop": "B on top, A on bottom",
-        "options": "Options"
+        "options": "Options",
+        "crossingLift": "Crossing lift (diagram units)"
       },
       "instructions": {
         "heading": "Tying instructions",
@@ -167,7 +168,8 @@
         "turnPosition": "反折點位置",
         "aOnTop": "A 在上、B 在下",
         "bOnTop": "B 在上、A 在下",
-        "options": "其他選項"
+        "options": "其他選項",
+        "crossingLift": "交叉抬升量（圖示單位）"
       },
       "instructions": {
         "heading": "步驟",

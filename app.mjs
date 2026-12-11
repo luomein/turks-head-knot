@@ -222,6 +222,7 @@ function createKnotPreview() {
   const status = document.querySelector('#knot-step-label');
   const radius = 100;
   const tubeRadius = 34;
+  const crossingLift = 18;
   const meridianSpan = 1.65 * Math.PI;
   const tau = 2 * Math.PI;
   let runs = [];
@@ -289,9 +290,10 @@ function createKnotPreview() {
   }
 
   function projectCord(point) {
-    if (surface.value === 'cylinder') return project(point.angle, point.r, height * point.level * verticalSign());
+    const offset = 4 + (step >= point.liftAtStep ? point.lift : 0);
+    if (surface.value === 'cylinder') return project(point.angle, radius + offset, height * point.level * verticalSign());
     const meridian = point.level * meridianSpan * verticalSign();
-    const radialOffset = tubeRadius + point.r - radius;
+    const radialOffset = tubeRadius + offset;
     return project(point.angle, radius + radialOffset * Math.cos(meridian), radialOffset * Math.sin(meridian));
   }
 
@@ -386,7 +388,7 @@ function createKnotPreview() {
     context.save();
     const half = height / 2 + 12;
     const cordWidth = Math.min(4, 64 / Math.max(1, runs.length));
-    const extent = surface.value === 'torus' ? radius + tubeRadius : Math.hypot(radius, half);
+    const extent = surface.value === 'torus' ? radius + tubeRadius + crossingLift : Math.hypot(radius + crossingLift, half);
     view = { center: width / 2, scale: width / (2 * (extent + 16)),
       sin: Math.sin(pitch), cos: Math.cos(pitch), half, torus: surface.value === 'torus' };
     if (surface.value === 'torus') drawTorus();
@@ -406,19 +408,19 @@ function createKnotPreview() {
     });
     visible.sort((a, b) => a.depth - b.depth);
     context.lineCap = 'round';
+    const mutedColors = selected === -1 ? [] : runs.map(run => `color-mix(in srgb, ${run.color} 45%, #dce0d6)`);
     for (const segment of visible) {
-      context.globalAlpha = selected === -1 || selected === segment.run ? 1 : .23;
+      const muted = selected !== -1 && selected !== segment.run;
       context.beginPath();
       context.moveTo(segment.start.x, segment.start.y);
       context.lineTo(segment.end.x, segment.end.y);
-      context.strokeStyle = '#28312f';
+      context.strokeStyle = muted ? '#929d93' : '#28312f';
       context.lineWidth = Math.max(2, cordWidth * view.scale + 1.3);
       context.stroke();
-      context.strokeStyle = runs[segment.run].color;
+      context.strokeStyle = muted ? mutedColors[segment.run] : runs[segment.run].color;
       context.lineWidth = Math.max(1.2, cordWidth * view.scale);
       context.stroke();
     }
-    context.globalAlpha = 1;
     drawTurnLabels(width);
     context.restore();
   }
@@ -667,13 +669,19 @@ function createKnotPreview() {
     drag = undefined;
     slider.max = runs.length;
     const intervals = knot.leads * 12;
+    const overCrossings = new Map(knot.visits.filter(visit => visit.over).map(visit => [visit.tick, visit]));
     strands = runs.map(run => Array.from({ length: intervals + 1 }, (_, i) => {
       const tick = run.start + i / 12;
+      const crossing = overCrossings.get(Math.round(tick));
+      const distance = crossing ? Math.abs(tick - crossing.tick) : Infinity;
+      const lift = distance < .58 ? crossingLift * Math.cos(Math.PI * distance / 1.16) ** 2 : 0;
       return {
         // The cylinder's near side projects downward when viewed from above.
         angle: Math.PI - knot.point(tick).angle,
         level: -.5 * Math.cos(Math.PI * tick / knot.leads),
-        r: radius + 6 - 4 * Math.sin(Math.PI * tick / knot.leads) * Math.cos(Math.PI * tick)
+        // Keep the lift on the original piece of cord as the user drags it.
+        lift,
+        liftAtStep: crossing ? Math.floor(Math.max(crossing.tick, crossing.partner) / knot.leads) + 1 : Infinity
       };
     }));
     showStep(runs.length);

@@ -37,6 +37,12 @@ function applyLanguage() {
       else element.textContent = message;
     }
   }
+  for (const control of numberSteppers) {
+    const field = t(control.group.dataset.numberField);
+    for (const button of control.buttons) {
+      button.setAttribute('aria-label', t(button.dataset.delta === '-1' ? 'common.decreaseNumber' : 'common.increaseNumber', { field }));
+    }
+  }
   for (const option of cultureSelect.options) option.textContent = localValue(dictionary.cultures[option.value].displayNames);
 }
 
@@ -74,6 +80,33 @@ function saveLanguageSettings() {
     // The active settings remain available until the page is closed.
   }
 }
+
+const numberSteppers = Array.from(document.querySelectorAll('[data-number-field]'), group => {
+  const input = group.querySelector('input');
+  const buttons = Array.from(group.querySelectorAll('button'));
+  const min = Number(input.min);
+  const max = Number(input.max);
+  function update() {
+    const value = input.valueAsNumber;
+    for (const button of buttons) {
+      button.disabled = button.dataset.delta === '-1' ? value <= min : value >= max;
+    }
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const value = input.valueAsNumber;
+      const delta = Number(button.dataset.delta);
+      const base = Number.isFinite(value) ? (delta > 0 ? Math.floor(value) : Math.ceil(value)) : Number(input.defaultValue);
+      // A blank field returns to its starting value on the first tap.
+      const next = Number.isFinite(value) ? base + delta : base;
+      input.value = Math.max(min, Math.min(max, next));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  input.addEventListener('input', update);
+  update();
+  return { group, buttons, update };
+});
 
 const form = document.querySelector('#knot-form');
 const diagram = document.querySelector('#diagram');
@@ -891,6 +924,7 @@ function renderWorkspace(message = '') {
   const capacity = columns * rows;
   gridForm.elements.columns.value = columns;
   gridForm.elements.rows.value = rows;
+  numberSteppers.forEach(control => control.update());
   grid.style.setProperty('--columns', columns);
   grid.replaceChildren();
   for (let index = 0; index < capacity; index++) {

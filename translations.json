@@ -104,7 +104,9 @@
         "pdfSubtitle": "Height {height} | Step {step} of {total}"
       },
       "common": {
-        "remove": "Remove"
+        "remove": "Remove",
+        "decreaseNumber": "Decrease {field}",
+        "increaseNumber": "Increase {field}"
       },
       "culture": {
         "selector": "Craft terminology",
@@ -215,7 +217,9 @@
         "pdfSubtitle": "高度 {height} | 第 {step} 步，共 {total} 步"
       },
       "common": {
-        "remove": "移除"
+        "remove": "移除",
+        "decreaseNumber": "減少{field}",
+        "increaseNumber": "增加{field}"
       },
       "culture": {
         "selector": "工藝詞彙",

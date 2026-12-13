@@ -145,7 +145,6 @@ function renderDiagram(knot, container = diagram) {
     viewBox: '-282 -282 564 564', role: 'img',
     'aria-label': t('flat.accessibleLabel', { leads, bights })
   }, container);
-  svg.style.minWidth = bights > 14 ? '560px' : '0';
   const width = Math.min(9, 75 / Math.max(leads, bights));
   const guides = svgElement('g', { class: 'run-guides', fill: 'none' }, svg);
   const cords = runs.map(run => {
@@ -928,7 +927,6 @@ document.querySelector('#flat-snapshot').addEventListener('click', async () => {
     total: document.querySelector('#runs').rows.length, size: 960
   };
   const copy = svg.cloneNode(true);
-  copy.style.minWidth = '';
   copy.setAttribute('width', snapshot.size);
   copy.setAttribute('height', snapshot.size);
   const copiedNodes = copy.querySelectorAll('g,path,text');

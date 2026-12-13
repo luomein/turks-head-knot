@@ -576,10 +576,10 @@ function createKnotPreview() {
 
   let overview = true;
 
-  function showStep(value, activeRun = -1, showOverview = false) {
+  function showStep(value, showOverview = false) {
     overview = showOverview;
     step = value;
-    selected = activeRun;
+    selected = overview ? -1 : step - 1;
     updateFlatStep(value, !overview);
     table.querySelectorAll('.run-button').forEach((control, i) => {
       const isCurrent = !overview && i === step - 1;
@@ -631,7 +631,7 @@ function createKnotPreview() {
   function jump(value, activeRun) {
     pause();
     if (activeRun !== undefined) faceRun(activeRun);
-    showStep(value, activeRun);
+    showStep(value);
   }
 
   previous.addEventListener('click', () => jump(Math.max(0, step - 1)));
@@ -702,12 +702,12 @@ function createKnotPreview() {
         liftAtStep: crossing ? Math.floor(Math.max(crossing.tick, crossing.partner) / knot.leads) + 1 : Infinity
       };
     }));
-    showStep(runs.length, -1, true);
+    showStep(runs.length, true);
   }
 
   return { load, pause, jump, localize() {
     updatePlayButton(timer !== undefined);
-    showStep(step, selected, overview);
+    showStep(step, overview);
   } };
 }
 

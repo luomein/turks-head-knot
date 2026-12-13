@@ -171,6 +171,9 @@ function renderDiagram(knot, container = diagram) {
       group.dataset.runState = state;
       if (guide) guide.classList.toggle('upcoming', state === 'upcoming');
       if (state === 'upcoming') continue;
+      const strokeWidth = state === 'current' ? width * 1.4 : width;
+      outline.setAttribute('stroke-width', strokeWidth);
+      color.setAttribute('stroke-width', strokeWidth * .77);
       let start = run.start;
       let path = '';
       // A crossing opens a gap only after both strands have been laid.

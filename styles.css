@@ -32,7 +32,7 @@ form button { padding-inline: 1rem; background: var(--ink); border-color: var(--
 #diagram { overflow: auto; }
 #diagram svg { width: 100%; display: block; max-height: 42rem; margin: auto; }
 #diagram text { fill: #202b28; font-weight: 650; text-anchor: middle; dominant-baseline: central; }
-#diagram .run[data-run-state="completed"] { opacity: .67; }
+#diagram .run[data-run-state="completed"] { opacity: .42; }
 #diagram .run[data-run-state="upcoming"], .run-guides path:not(.upcoming) { display: none; }
 .run-guides path.upcoming { opacity: .3; stroke-dasharray: 8 7; }
 .key { margin: 0; border-top: 1px solid var(--rule); font-size: .88rem; }

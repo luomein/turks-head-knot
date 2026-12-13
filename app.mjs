@@ -167,7 +167,7 @@ function renderDiagram(knot, container = diagram) {
   function showRuns(step, emphasize = true) {
     const laidThrough = runs[step - 1]?.end ?? 0;
     for (const [index, { run, group, outline, color, gaps, guide }] of cords.entries()) {
-      const state = index >= step ? 'upcoming' : emphasize && index === step - 1 ? 'current' : 'completed';
+      const state = index >= step ? 'upcoming' : !emphasize ? 'overview' : index === step - 1 ? 'current' : 'completed';
       group.dataset.runState = state;
       if (guide) guide.classList.toggle('upcoming', state === 'upcoming');
       if (state === 'upcoming') continue;
@@ -574,12 +574,15 @@ function createKnotPreview() {
     });
   });
 
-  function showStep(value, activeRun = -1) {
+  let overview = true;
+
+  function showStep(value, activeRun = -1, showOverview = false) {
+    overview = showOverview;
     step = value;
     selected = activeRun;
-    updateFlatStep(value);
+    updateFlatStep(value, !overview);
     table.querySelectorAll('.run-button').forEach((control, i) => {
-      const isCurrent = i === step - 1;
+      const isCurrent = !overview && i === step - 1;
       control.closest('tr').classList.toggle('current-step', isCurrent);
       if (isCurrent) control.setAttribute('aria-current', 'step');
       else control.removeAttribute('aria-current');
@@ -588,7 +591,7 @@ function createKnotPreview() {
     previous.disabled = value === 0;
     next.disabled = value === runs.length;
     const run = runs[value - 1];
-    status.value = t('cylinder.stepStatus', { step: value, total: runs.length, run: run ? `${run.label} → ${run.to}` : t('cylinder.start') });
+    status.value = overview ? t('cylinder.overview') : t('cylinder.stepStatus', { step: value, total: runs.length, run: run ? `${run.label} → ${run.to}` : t('cylinder.start') });
     slider.setAttribute('aria-valuetext', status.value);
     draw();
   }
@@ -699,12 +702,12 @@ function createKnotPreview() {
         liftAtStep: crossing ? Math.floor(Math.max(crossing.tick, crossing.partner) / knot.leads) + 1 : Infinity
       };
     }));
-    showStep(runs.length);
+    showStep(runs.length, -1, true);
   }
 
   return { load, pause, jump, localize() {
     updatePlayButton(timer !== undefined);
-    showStep(step);
+    showStep(step, selected, overview);
   } };
 }
 

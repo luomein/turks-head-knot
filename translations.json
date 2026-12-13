@@ -7,7 +7,7 @@
       "site": {
         "title": "Turk’s Head Knot Generator",
         "description": "Draw a flat Turk’s head knot and generate single-strand tying instructions.",
-        "intro": "Draw a flat knot and follow the cord one run at a time.",
+        "intro": "Draw a flat knot and follow the cord one step at a time.",
         "geometryCredit": "Flat Turk’s head knot geometry by Skip Pennock",
         "language": "Language",
         "knotViews": "Knot views"
@@ -49,22 +49,23 @@
         "surface": "Surface",
         "cylinder": "Cylinder",
         "torus": "Torus",
-        "previous": "Previous run",
-        "next": "Next run",
+        "previous": "Previous step",
+        "next": "Next step",
         "turnPosition": "Turn position",
         "aOnTop": "A on top, B on bottom",
         "bOnTop": "B on top, A on bottom",
         "options": "Options",
-        "crossingLift": "Crossing lift (diagram units)"
+        "crossingLift": "Crossing lift (diagram units)",
+        "overview": "Full knot"
       },
       "instructions": {
         "heading": "Tying instructions",
-        "help": "Start at A1 and read each run from left to right. Select a run to jump to that step and highlight it in both diagrams.",
-        "run": "Run",
+        "help": "Start at A1 and read each step from left to right. Select a step to highlight it in both diagrams.",
+        "run": "Step",
         "crossings": "Crossings",
         "over": "Over",
         "under": "Under",
-        "crossLater": "Cord goes here on a later run",
+        "crossLater": "Cord goes here in a later step",
         "noCrossings": "None"
       },
       "workspace": {
@@ -171,12 +172,13 @@
         "aOnTop": "A 在上、B 在下",
         "bOnTop": "B 在上、A 在下",
         "options": "其他選項",
-        "crossingLift": "交叉抬升量（圖示單位）"
+        "crossingLift": "交叉抬升量（圖示單位）",
+        "overview": "完整繩結"
       },
       "instructions": {
         "heading": "步驟",
         "help": "從 A1 開始，由左至右讀取每段的交叉順序。選取任一段，即可跳到該步驟並在兩個圖示中標示該段。",
-        "run": "繩段",
+        "run": "步驟",
         "crossings": "交叉順序",
         "over": "從上方跨過（壓）",
         "under": "從下方穿過（挑）",

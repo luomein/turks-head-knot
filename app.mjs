@@ -735,7 +735,7 @@ function buildSnapshotPdf(snapshots) {
     const contents = page + 2;
     const jpeg = Uint8Array.from(atob(snapshot.image.split(',')[1]), char => char.charCodeAt(0));
     const title = `${snapshot.leads} leads, ${snapshot.bights} bights | ${snapshot.direction}`;
-    const subtitle = `Height ${snapshot.height} | Step ${snapshot.step} of ${snapshot.total}`;
+    const subtitle = snapshot.view === 'flat' ? `Flat diagram | Step ${snapshot.step} of ${snapshot.total}` : `Height ${snapshot.height} | Step ${snapshot.step} of ${snapshot.total}`;
     const commands = `BT /F1 18 Tf 48 744 Td (${title}) Tj /F1 11 Tf 0 -21 Td (${subtitle}) Tj ET\nq 516 0 0 516 48 176 cm /Knot Do Q\n`;
     object(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> /XObject << /Knot ${image} 0 R >> >> /Contents ${contents} 0 R >>`);
     object(image, `<< /Type /XObject /Subtype /Image /Width ${snapshot.size} /Height ${snapshot.size} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, '\nendstream');
@@ -779,7 +779,7 @@ function createSnapshotAlbum() {
     image.src = snapshot.image;
     image.width = image.height = snapshot.size;
     image.loading = 'lazy';
-    image.alt = t('album.imageDescription', { ...snapshot, title });
+    image.alt = snapshot.view === 'flat' ? title + ' · ' + t('album.flatDetail', snapshot) : t('album.imageDescription', { ...snapshot, title });
 
     const caption = document.createElement('figcaption');
     const label = document.createElement('label');
@@ -794,7 +794,7 @@ function createSnapshotAlbum() {
     });
     label.append(checkbox, title);
     const detail = document.createElement('span');
-    detail.textContent = t('album.snapshotDetail', snapshot);
+    detail.textContent = t(snapshot.view === 'flat' ? 'album.flatDetail' : 'album.snapshotDetail', snapshot);
     const download = document.createElement('a');
     download.href = snapshot.image;
     download.download = `turks-head-${snapshot.leads}L-${snapshot.bights}B-${index + 1}.jpg`;
@@ -918,103 +918,42 @@ function generate(refreshPreview = true) {
   }
 }
 
-const gridForm = document.querySelector('#grid-form');
-const grid = document.querySelector('#workspace-grid');
-const workspaceStatus = document.querySelector('#workspace-status');
-const storageKey = 'turks-head-comparison-v1';
 let current;
-let workspace = { columns: 2, rows: 2, pins: [] };
 
-function validDimension(value) {
-  return Number.isInteger(value) && value >= 1 && value <= 8;
-}
-
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved && validDimension(saved.columns) && validDimension(saved.rows) && Array.isArray(saved.pins)) {
-    const pins = saved.pins.filter(pin => pin && !validate(pin.leads, pin.bights) &&
-      ['clockwise', 'counterclockwise'].includes(pin.direction));
-    workspace = { columns: saved.columns, rows: saved.rows, pins: pins.slice(0, saved.columns * saved.rows) };
-  }
-} catch {
-  // The workspace still works if browser storage is unavailable.
-}
-
-function renderWorkspace(message = '') {
-  const { columns, rows, pins } = workspace;
-  const capacity = columns * rows;
-  gridForm.elements.columns.value = columns;
-  gridForm.elements.rows.value = rows;
-  numberSteppers.forEach(control => control.update());
-  grid.style.setProperty('--columns', columns);
-  grid.replaceChildren();
-  for (let index = 0; index < capacity; index++) {
-    const pin = pins[index];
-    const tile = document.createElement(pin ? 'article' : 'div');
-    tile.className = pin ? 'workspace-tile' : 'workspace-tile empty';
-    grid.append(tile);
-    if (!pin) {
-      tile.setAttribute('aria-hidden', 'true');
-      continue;
+document.querySelector('#flat-snapshot').addEventListener('click', async () => {
+  const svg = diagram.querySelector('svg');
+  if (!current || !svg) return;
+  const snapshot = {
+    ...current, view: 'flat', step: Number(document.querySelector('#knot-step').value),
+    total: document.querySelector('#runs').rows.length, size: 960
+  };
+  const copy = svg.cloneNode(true);
+  copy.style.minWidth = '';
+  copy.setAttribute('width', snapshot.size);
+  copy.setAttribute('height', snapshot.size);
+  const copiedNodes = copy.querySelectorAll('g,path,text');
+  for (const [i, node] of Array.from(svg.querySelectorAll('g,path,text')).entries()) {
+    const style = getComputedStyle(node);
+    const target = copiedNodes[i];
+    for (const property of ['display', 'opacity', 'stroke-dasharray', 'fill', 'font-family', 'font-weight', 'text-anchor', 'dominant-baseline']) {
+      target.style.setProperty(property, style.getPropertyValue(property));
     }
-    const header = document.createElement('div');
-    header.className = 'tile-heading';
-    const title = document.createElement('h3');
-    title.textContent = t('workspace.knotTitle', pin);
-    const remove = document.createElement('button');
-    remove.dataset.trailEvent = 'remove-pinned-knot';
-    remove.type = 'button';
-    remove.textContent = t('common.remove');
-    remove.setAttribute('aria-label', t('workspace.removeKnot', { title: title.textContent, direction: directionName(pin.direction) }));
-    remove.addEventListener('click', () => {
-      workspace.pins.splice(index, 1);
-      saveWorkspace(t('workspace.removed'));
-      (grid.querySelectorAll('button')[index] ?? grid.querySelector('button') ?? document.querySelector('#pin')).focus();
-    });
-    header.append(title, remove);
-    const direction = document.createElement('p');
-    direction.textContent = directionName(pin.direction);
-    tile.append(header, direction);
-    renderDiagram(generateKnot(pin.leads, pin.bights, pin.direction), tile);
   }
-  workspaceStatus.textContent = `${message ? message + ' ' : ''}${t('workspace.slotsFilled', { pins: pins.length, capacity })}`;
-}
-
-function saveWorkspace(message) {
+  const image = new Image();
+  image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
   try {
-    localStorage.setItem(storageKey, JSON.stringify(workspace));
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = snapshot.size;
+    const context = canvas.getContext('2d');
+    context.fillStyle = getComputedStyle(diagram).getPropertyValue('--paper').trim() || '#fffdf7';
+    context.fillRect(0, 0, snapshot.size, snapshot.size);
+    context.drawImage(image, 0, 0, snapshot.size, snapshot.size);
+    album.add({ ...snapshot, image: canvas.toDataURL('image/jpeg', .9) });
   } catch {
-    message += ' ' + t('workspace.storageUnavailable');
+    document.querySelector('#album-status').textContent = t('album.captureFailed');
+    document.querySelector('.snapshot-album').scrollIntoView({ block: 'nearest' });
   }
-  renderWorkspace(message);
-}
-
-gridForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const columns = gridForm.elements.columns.valueAsNumber;
-  const rows = gridForm.elements.rows.valueAsNumber;
-  if (!validDimension(columns) || !validDimension(rows)) {
-    workspaceStatus.textContent = t('workspace.invalidDimensions');
-    return;
-  }
-  if (columns * rows < workspace.pins.length) {
-    workspaceStatus.textContent = t('workspace.insufficientSlots', { pins: workspace.pins.length });
-    return;
-  }
-  workspace = { ...workspace, columns, rows };
-  saveWorkspace(t('workspace.resized'));
-});
-
-document.querySelector('#pin').addEventListener('click', () => {
-  if (workspace.pins.length === workspace.columns * workspace.rows) {
-    workspaceStatus.textContent = t('workspace.full');
-  } else if (workspace.pins.some(pin => Object.keys(current).every(key => current[key] === pin[key]))) {
-    workspaceStatus.textContent = t('workspace.alreadyPinned');
-  } else {
-    workspace.pins.push({ ...current });
-    saveWorkspace(t('workspace.pinned'));
-  }
-  document.querySelector('.workspace').scrollIntoView({ block: 'nearest' });
 });
 
 function createResultTabs() {
@@ -1077,7 +1016,6 @@ languageSelect.addEventListener('change', () => {
   saveLanguageSettings();
   applyLanguage();
   renderGlossary();
-  renderWorkspace();
   album.localize();
   generate(false);
 });
@@ -1087,7 +1025,6 @@ cultureSelect.addEventListener('change', () => {
   renderGlossary();
 });
 
-renderWorkspace();
 form.addEventListener('submit', event => {
   event.preventDefault();
   generate();

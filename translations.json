@@ -102,7 +102,9 @@
         "removed": "Snapshot removed.",
         "storageUnavailable": "Browser storage is unavailable or full. Changes apply to this session only.",
         "pdfTitle": "{leads} leads, {bights} bights | {direction}",
-        "pdfSubtitle": "Height {height} | Step {step} of {total}"
+        "pdfSubtitle": "Height {height} | Step {step} of {total}",
+        "flatDetail": "Flat diagram · Step {step} of {total}",
+        "captureFailed": "Could not capture the flat diagram."
       },
       "common": {
         "remove": "Remove",
@@ -216,7 +218,9 @@
         "removed": "已移除快照。",
         "storageUnavailable": "瀏覽器儲存空間無法使用或已滿。變更只在本次工作階段有效。",
         "pdfTitle": "{leads} 圈、{bights} 個反折點 | {direction}",
-        "pdfSubtitle": "高度 {height} | 第 {step} 步，共 {total} 步"
+        "pdfSubtitle": "高度 {height} | 第 {step} 步，共 {total} 步",
+        "flatDetail": "平面圖 · 第 {step} 步，共 {total} 步",
+        "captureFailed": "無法擷取平面圖。"
       },
       "common": {
         "remove": "移除",

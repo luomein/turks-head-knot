@@ -54,7 +54,7 @@ footer a { color: var(--muted); }
   .layout { grid-template-columns: 1fr; }
   form { padding-inline: 0; }
 }
-#pin, .tile-heading button, .snapshot-actions button {
+ .tile-heading button, .snapshot-actions button {
   margin-top: .65rem;
   padding: .4rem .7rem;
   border: 1px solid #a9b2a8;
@@ -63,7 +63,7 @@ footer a { color: var(--muted); }
   color: var(--ink);
   cursor: pointer;
 }
-#pin:hover, .tile-heading button:hover, .snapshot-actions button:hover { background: #eeefe6; }
+ .tile-heading button:hover, .snapshot-actions button:hover { background: #eeefe6; }
 .workspace { margin-top: 1.5rem; border: 1px solid var(--rule); background: var(--paper); border-radius: .7rem; }
 .workspace form { margin-inline: 1.2rem; padding-inline: 0; }
 .workspace-status { padding: 0 1.2rem; }
@@ -95,7 +95,7 @@ footer a { color: var(--muted); }
 #knot-3d[data-target="cord"] { cursor: move; }
 #knot-3d:active { cursor: grabbing; }
 
-#knot-undo, #knot-snapshot, #export-snapshots {
+#knot-undo, #knot-snapshot, #flat-snapshot, #export-snapshots {
   padding: .4rem .65rem;
   border: 1px solid #a9b2a8;
   border-radius: .35rem;

@@ -72,25 +72,29 @@ export function generateKnot(leads, bights, direction) {
   return { leads, bights, direction, ticks, point, visits, runs };
 }
 
-// Start four ticks into the regular 5L × 4B projection. At tick 28,
-// the first three wraps have the same signed crossing order as 3L × 2B.
-export function firstRaise(direction) {
-  const knot = generateKnot(5, 4, direction);
+// These square raises add two wraps. Start one tick before the first B turn
+// so the laid starter retains the signed crossing order of the smaller knot.
+export function generateRaise(starterLeads, direction) {
+  const leads = starterLeads + 2;
+  const knot = generateKnot(leads, leads - 1, direction);
+  const start = leads - 1;
+  const wrap = 2 * knot.bights;
+  const unwrap = tick => tick < start ? tick + knot.ticks : tick;
   const visits = knot.visits.map(({ tick, partner, over }) => ({
-    tick: tick < 4 ? tick + knot.ticks : tick,
-    partner: partner < 4 ? partner + knot.ticks : partner,
-    over
+    tick: unwrap(tick), partner: unwrap(partner), over
   }));
   const overVisits = visits.filter(visit => visit.over);
-  const frames = [{ end: 28, pass: 3 }];
-  for (const [pass, start, end] of [[4, 28, 36], [5, 36, 44]]) {
-    const crossings = visits.filter(v => v.tick >= start && v.tick < end && v.partner < v.tick)
+  const frames = [{ end: start + starterLeads * wrap, pass: starterLeads, kind: 'starter', starterLeads }];
+  for (let pass = starterLeads + 1; pass <= leads; pass++) {
+    const begin = start + (pass - 1) * wrap;
+    const end = begin + wrap;
+    const crossings = visits.filter(v => v.tick >= begin && v.tick < end && v.partner < v.tick)
       .sort((a, b) => a.tick - b.tick);
     crossings.forEach((crossing, index) => frames.push({
-      crossing: { ...crossing, earlierPass: Math.floor((crossing.partner - 4) / 8) + 1 },
-      pass, index: index + 1, count: crossings.length, end: crossing.tick + .4
+      crossing: { ...crossing, earlierPass: Math.floor((crossing.partner - start) / wrap) + 1 },
+      pass, index: index + 1, count: crossings.length, end: crossing.tick + .4, kind: 'crossing', starterLeads
     }));
-    frames.push({ end, pass });
+    frames.push({ end, pass, kind: pass === leads ? 'finished' : 'pass', starterLeads });
   }
   function point(tick, end) {
     const crossing = overVisits.find(v => v.tick < end && v.partner < end && Math.abs(v.tick - tick) < .88);
@@ -103,9 +107,9 @@ export function firstRaise(direction) {
     };
   }
   const sections = knot.runs.map(run => ({
-    ...run, start: Math.max(4, run.start), label: run.start === 0 ? null : run.label
+    ...run, start: Math.max(start, run.start), label: run.start === 0 ? null : run.label
   }));
-  sections.push({ ...knot.runs[0], start: 40, end: 44, to: null });
+  sections.push({ ...knot.runs[0], start: knot.ticks, end: knot.ticks + start, to: null });
   const turns = knot.runs.map(({ start, label }) => ({
     tick: start || knot.ticks, label, inner: label.startsWith('A')
   })).sort((a, b) => a.tick - b.tick);
@@ -124,5 +128,5 @@ export function firstRaise(direction) {
     });
   }
 
-  return { frames, point, flatPoint: knot.point, visits, segments, turns, start: 4 };
+  return { frames, point, flatPoint: knot.point, visits, segments, turns, start };
 }

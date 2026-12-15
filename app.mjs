@@ -1,4 +1,4 @@
-import { firstRaise, generateKnot, validate } from './knot.mjs?v=raise-tail-label-1';
+import { generateRaise, generateKnot, validate } from './knot.mjs?v=raising-transitions-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -213,8 +213,10 @@ const workingTip = '#c35117';
 
 function raiseInstruction(frame) {
   const crossing = frame.crossing;
-  const key = crossing ? 'raiseCrossing' : ['raiseReady', 'raiseFourthDone', 'raiseDone'][frame.pass - 3];
+  const key = { crossing: 'raiseCrossing', starter: 'raiseReady', pass: 'raisePassDone', finished: 'raiseDone' }[frame.kind];
+  const { starter, target } = raiseSizes(frame.starterLeads);
   return t(`topics.${key}`, {
+    starter: knotLabel(starter), target: knotLabel(target), nextPass: frame.pass + 1,
     pass: frame.pass, index: frame.index, count: frame.count, earlierPass: crossing?.earlierPass,
     crossing: crossing ? t(crossing.over ? 'instructions.over' : 'instructions.under') : ''
   });
@@ -1017,7 +1019,7 @@ function updateInstructionStep(index) {
 function render(knot, direction, refreshPreview = true) {
   diagram.replaceChildren();
   table.replaceChildren();
-  const raise = topic === 'raising' ? firstRaise(direction) : null;
+  const raise = topic === 'raising' ? generateRaise(knot.leads - 2, direction) : null;
   document.querySelector('#knots-crossing-key').hidden = Boolean(raise);
   document.querySelector('#regular-tying-help').hidden = Boolean(raise);
   document.querySelector('#crossings-heading').textContent = t(raise ? 'topics.raiseAction' : 'instructions.crossings');
@@ -1053,7 +1055,7 @@ function render(knot, direction, refreshPreview = true) {
     });
     if (refreshPreview) preview.load(knot, raise);
     else preview.localize();
-    summary.textContent = t('topics.raisingIntro');
+    summary.textContent = document.querySelector('#topic-intro').textContent;
     return;
   }
   updateFlatStep = renderDiagram(knot);
@@ -1198,6 +1200,7 @@ const resultTabs = createResultTabs();
 const lesson = document.querySelector('#topic-lesson');
 const stages = document.querySelector('#topic-stages');
 const family = document.querySelector('#lengthening-family');
+const raisingChoice = document.querySelector('#raising-choice');
 const topicLinks = document.querySelectorAll('.topic-nav a');
 const topicsMenu = document.querySelector('#topics-menu');
 const topicsToggle = document.querySelector('#topics-toggle');
@@ -1218,6 +1221,12 @@ const lengthening = [
 let topic = 'basic';
 let stage = 0;
 const knotLabel = ([leads, bights]) => `${leads}L × ${bights}B`;
+const raiseSizes = leads => ({ starter: [leads, leads - 1], target: [leads + 2, leads + 1] });
+for (const leads of [3, 5, 4]) {
+  const { starter, target } = raiseSizes(leads);
+  raisingChoice.add(new Option(`${knotLabel(starter)} → ${knotLabel(target)}`, leads));
+}
+raisingChoice.addEventListener('change', () => showTopic());
 
 lengthening.forEach(({ leads, start }, i) => family.add(new Option(knotLabel([leads, start]), i)));
 
@@ -1276,11 +1285,15 @@ repeatProgress.addEventListener('input', () => drawRepeat(Number(repeatProgress.
 function showTopic(refreshKnot = true) {
   const isRaising = topic === 'raising';
   const example = lengthening[Number(family.value)];
-  const sequence = isRaising ? [[5, 4]] : [0, 1, 2].map(repeat => [example.leads, example.start + repeat * example.leads]);
+  const { starter, target } = raiseSizes(Number(raisingChoice.value));
+  const sequence = isRaising ? [target] : [0, 1, 2].map(repeat => [example.leads, example.start + repeat * example.leads]);
   const [leads, bights] = sequence[stage];
   const previous = stage ? knotLabel(sequence[stage - 1]) : '';
   document.querySelector('#topic-title').textContent = t(`topics.${topic}`);
-  document.querySelector('#topic-intro').textContent = t(isRaising ? 'topics.raisingIntro' : 'topics.lengtheningIntro');
+  document.querySelector('#topic-intro').textContent = t(isRaising ? 'topics.raisingIntro' : 'topics.lengtheningIntro', {
+    starter: knotLabel(starter), target: knotLabel(target)
+  });
+  document.querySelector('#raising-choice-control').hidden = !isRaising;
   document.querySelector('#lengthening-family-control').hidden = isRaising;
   repeatPanel.hidden = isRaising;
   stages.hidden = isRaising;
@@ -1294,7 +1307,9 @@ function showTopic(refreshKnot = true) {
     if (refreshKnot) repeatProgress.value = leads;
     drawRepeat(leads, repeatProgress.valueAsNumber);
   }
-  document.querySelector('#topic-guide').href = isRaising ? 'https://goldenknots.com/handout7x6.pdf' : example.guide;
+  document.querySelector('#topic-guide').href = isRaising
+    ? Number(raisingChoice.value) === 4 ? 'https://www.youtube.com/watch?v=Q1mcKhZqdTE&t=174s' : 'https://goldenknots.com/handout7x6.pdf'
+    : example.guide;
   if (!isRaising) {
     document.querySelector('#topic-stage-note').textContent = t(
       stage === 0 ? 'topics.start' : 'topics.lengthened', { leads, bights, previous, added: leads }

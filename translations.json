@@ -127,7 +127,7 @@
         "family": "Starting knot",
         "stages": "Knot stages",
         "guide": "View the tying guide",
-        "raisingIntro": "Raise a loose 3L × 2B starter to 5L × 4B. Colors identify sections between A and B turns. A thicker line marks the cord laid in the current step, and the orange dot follows the working end.",
+        "raisingIntro": "Raise a loose {starter} starter to {target}. Colors identify sections between A and B turns. A thicker line marks the cord laid in the current step, and the orange dot follows the working end.",
         "lengtheningIntro": "Keep the lead count fixed. Each full repeat adds as many bights as there are leads, including 4 bights for a 4-lead weave. Start with coprime lead and bight counts for a single cord.",
         "diagramNote": "The diagrams and tying table show the selected knot. The linked guide shows how to work the added passes into the previous weave.",
         "start": "Start with {leads} leads and {bights} bights. Use the diagrams to trace the cord and the tying table to build the starter.",
@@ -140,14 +140,15 @@
         "repeatDrawing": "Unrolled braid showing one full lengthening repeat",
         "geometryGuide": "View the knot geometry reference",
         "raiseWalkthrough": "Follow the working end",
-        "raiseReady": "Start with the loose 3L × 2B weave. The orange dot marks the free end.",
+        "raiseReady": "Start with the loose {starter} weave. The orange dot marks the free end.",
         "raiseCrossing": "Pass {pass}, crossing {index} of {count}. Take the working end {crossing} the strand from pass {earlierPass}.",
-        "raiseFourthDone": "Fourth pass complete. Bring the working end around to begin the fifth pass.",
-        "raiseDone": "Fifth pass complete. The working end is back at the start of the 5L × 4B knot.",
+        "raiseDone": "Pass {pass} complete. The working end is back at the start of the {target} knot.",
         "raiseProgress": "Raise · {step} of {total}",
         "raiseAction": "Working end",
         "raiseTail": "Start tail",
-        "raiseEnd": "Working end"
+        "raiseEnd": "Working end",
+        "raisePassDone": "Pass {pass} complete. Bring the working end around to begin pass {nextPass}.",
+        "raiseChoice": "Raising sequence"
       }
     },
     "zh-TW": {
@@ -275,7 +276,7 @@
         "family": "起始繩結",
         "stages": "繩結階段",
         "guide": "查看編織教學",
-        "raisingIntro": "將鬆編的 3 圈 2 個反折點起始結增寬成 5 圈 4 個反折點。各色對應 A 與 B 反折點之間的繩段。粗線標示此步新增的繩段，橘色圓點標示工作端。",
+        "raisingIntro": "將鬆編的 {starter}起始結增寬成 {target}。各色對應 A 與 B 反折點之間的繩段。粗線標示此步新增的繩段，橘色圓點標示工作端。",
         "lengtheningIntro": "維持圈數，每完成一個循環，就增加與圈數相同的反折點。4 圈每次增加 4 個反折點。若要用一股繩編結，起始的圈數和反折點數須互質。",
         "diagramNote": "平面圖、3D 圖和步驟表都顯示所選階段的繩結。下方教學會示範如何在原有繩結中加入新的繩段。",
         "start": "從 {leads} 圈、{bights} 個反折點開始。可用圖示追蹤繩路，並依步驟表編出起始繩結。",
@@ -288,14 +289,15 @@
         "repeatDrawing": "完整延長循環的展開編織圖",
         "geometryGuide": "查看繩結幾何參考資料",
         "raiseWalkthrough": "追蹤工作端",
-        "raiseReady": "從鬆編的 3 圈 2 個反折點起始結開始，橘色圓點標示工作端。",
+        "raiseReady": "從鬆編的 {starter}起始結開始，橘色圓點標示工作端。",
         "raiseCrossing": "第 {pass} 圈，第 {index} 個交叉點（共 {count} 個）。橘色工作端在第 {earlierPass} 圈的繩段「{crossing}」。",
-        "raiseFourthDone": "第四圈完成。將工作端繞過來，開始編第五圈。",
-        "raiseDone": "第五圈完成。工作端回到 5 圈 4 個反折點繩結的起點。",
+        "raiseDone": "第 {pass} 圈完成。工作端回到 {target} 繩結的起點。",
         "raiseProgress": "增寬 · 第 {step} 步，共 {total} 步",
         "raiseAction": "工作端",
         "raiseTail": "起始端",
-        "raiseEnd": "工作端"
+        "raiseEnd": "工作端",
+        "raisePassDone": "第 {pass} 圈完成。將工作端繞過來，開始編第 {nextPass} 圈。",
+        "raiseChoice": "增寬方式"
       }
     }
   },

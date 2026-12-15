@@ -251,7 +251,7 @@ footer a { color: var(--muted); }
   background: var(--ink);
   color: white;
 }
-#knot-form[hidden], #topic-lesson[hidden], #lengthening-family-control[hidden] { display: none; }
+#knot-form[hidden], #topic-lesson[hidden], #lengthening-family-control[hidden], #raising-choice-control[hidden] { display: none; }
 .topic-lesson { padding: 1rem; border: 1px solid var(--rule); border-radius: .6rem; background: var(--paper); line-height: 1.5; }
 .topic-lesson :is(p, h2) { margin: 0 0 .65rem; }
 .topic-lesson p:last-child { margin-bottom: 0; }

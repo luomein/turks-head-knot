@@ -250,8 +250,10 @@ function renderRaiseDiagram(raise) {
       }
       if (start < segment.end) path += arc(point, start, segment.end, 12);
       const width = segment.working ? 12 : 8;
-      svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': width + 2 }, svg);
-      svgElement('path', { d: path, fill: 'none', stroke: segment.color, 'stroke-width': width }, svg);
+      const state = segment.working ? 'current' : step === 0 ? 'overview' : 'completed';
+      const group = svgElement('g', { class: 'run', 'data-run-state': state }, svg);
+      svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': width + 2 }, group);
+      svgElement('path', { d: path, fill: 'none', stroke: segment.color, 'stroke-width': width }, group);
     }
     const laidTurns = raise.turns.filter(turn => turn.tick <= frame.end);
     for (const turn of [{ tick: raise.start, label: t('topics.raiseTail') }, ...laidTurns]) {
@@ -489,9 +491,10 @@ function createKnotPreview() {
     });
     visible.sort((a, b) => a.depth - b.depth);
     context.lineCap = 'butt';
-    const mutedColors = selected === -1 ? [] : runs.map(run => `color-mix(in srgb, ${run.color} 45%, #dce0d6)`);
+    const cordSections = segments ?? runs;
+    const mutedColors = cordSections.map(({ color }) => `color-mix(in srgb, ${color} 45%, #dce0d6)`);
     for (const segment of visible) {
-      const muted = !frame && selected !== -1 && selected !== segment.run;
+      const muted = segments ? step > 0 && !segments[segment.run].working : selected !== -1 && selected !== segment.run;
       context.beginPath();
       const dx = segment.end.x - segment.start.x;
       const dy = segment.end.y - segment.start.y;
@@ -502,9 +505,7 @@ function createKnotPreview() {
       const width = segments?.[segment.run].working ? cordWidth * 1.4 : cordWidth;
       context.lineWidth = Math.max(2, width * view.scale + 1.3);
       context.stroke();
-      context.strokeStyle = frame
-        ? segments[segment.run].color
-        : muted ? mutedColors[segment.run] : runs[segment.run].color;
+      context.strokeStyle = muted ? mutedColors[segment.run] : cordSections[segment.run].color;
       context.lineWidth = Math.max(1.2, width * view.scale);
       context.stroke();
     }

@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, underPlaitMoves, validate } from './knot.mjs?v=under-plait-3d-1';
+import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=starter-route-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -216,22 +216,29 @@ const plaitPart = part => t(['topics.plaitBight1', 'topics.plaitBight2', 'topics
 
 function handLengthening(knot) {
   const trace = generateLengthening(knot);
+  const starter = openLengtheningStarter(knot.direction, knot.runs);
+  const offset = knot.ticks + 2;
   const moves = underPlaitMoves();
   const last = trace.frames.length - 1;
   const frames = [
-    { ...trace.frames[0], kind: 'plaitStarter' },
+    { end: offset + starter.end, kind: 'plaitStarter', tip: true },
     { kind: 'plaitSetup', plait: 0 },
     ...moves.map((move, i) => ({ kind: 'plaitMove', plait: i + 1, move })),
     { kind: 'plaitFree', plait: moves.length },
     { ...trace.frames[last], kind: 'plaitResult' }
   ];
-  const traceStep = step => step === frames.length - 1 ? last : 0;
+  const finished = step => step === frames.length - 1;
   return {
     ...trace, frames, moves,
-    visibleAt: (tick, step) => trace.visibleAt(tick, traceStep(step)),
-    point: (tick, end, step) => trace.point(tick, end, traceStep(step)),
-    flatPoint: (tick, step) => trace.flatPoint(tick, traceStep(step)),
-    segments: step => trace.segments(traceStep(step)).map(segment => ({ ...segment, working: false }))
+    visits: [...trace.visits, ...starter.visits.map(visit => ({
+      ...visit, tick: visit.tick + offset, partner: visit.partner + offset
+    }))],
+    turns: [...trace.turns, ...starter.turns.map(turn => ({ ...turn, tick: turn.tick + offset }))],
+    visibleAt: (tick, step) => finished(step) ? tick < offset : tick >= offset,
+    point: (tick, end, step) => finished(step) ? trace.point(tick, end, last) : starter.point(tick - offset),
+    flatPoint: tick => tick < offset ? trace.flatPoint(tick, last) : starter.flatPoint(tick - offset),
+    segments: step => finished(step) ? trace.segments(last).map(segment => ({ ...segment, working: false }))
+      : starter.segments.map(segment => ({ ...segment, start: offset + segment.start, end: offset + segment.end }))
   };
 }
 
@@ -309,7 +316,7 @@ function renderWalkthroughDiagram(raise) {
       svgElement('text', { x, y, 'font-size': 17, 'paint-order': 'stroke', stroke: '#fffdf7', 'stroke-width': 5 }, svg)
         .textContent = turn.label;
     }
-    if (frame.end != null && !raise.moves) {
+    if (frame.end != null && (!raise.moves || frame.tip)) {
       const tip = point(frame.end);
       svgElement('circle', { cx: tip.x, cy: tip.y, r: 5, fill: workingTip, stroke: '#fffdf7', 'stroke-width': 2 }, svg);
     }
@@ -649,7 +656,7 @@ function createKnotPreview() {
       context.stroke();
     }
     drawTurnLabels(width, frame);
-    if (frame && frame.end != null && !raise.moves) {
+    if (frame && frame.end != null && (!raise.moves || frame.tip)) {
       const tip = projectCord(raise.point(frame.end, frame.end, step));
       if (tip.depth >= surfaceDepth(ray(tip.x, tip.y))) {
         context.beginPath();
@@ -1188,7 +1195,7 @@ function render(knot, direction, refreshPreview = true) {
         swatch.setAttribute('aria-hidden', 'true');
         action.prepend(swatch, ' ');
       }
-      const activeSegments = raise.segments(index).filter(segment => segment.working || (index === 0 && !raise.visibleAt));
+      const activeSegments = raise.segments(index).filter(segment => segment.working || (index === 0 && (!raise.visibleAt || raise.moves)));
       const uniqueSections = new Map(activeSegments.map(segment => [segment.label, segment]));
       for (const segment of uniqueSections.values()) {
         const section = document.createElement('span');

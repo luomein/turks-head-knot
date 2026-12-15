@@ -224,3 +224,36 @@ export function underPlaitMoves() {
     return { outside, moving, under, order: [...order] };
   });
 }
+
+// An open 3L × 4B starter with landmarks named from the lengthened diagram.
+// B4 marks the returning leg of the B1 fold, before that leg is opened out.
+export function openLengtheningStarter(direction, targetRuns) {
+  const knot = generateKnot(3, 4, direction);
+  const names = ['A7', 'B1', 'A6', 'B7', 'A5', 'B6', 'A1', 'B2', 'A4'];
+  const start = .24;
+  const end = knot.ticks - .24;
+  const visits = knot.visits.filter(visit => visit.tick > start && visit.tick < end &&
+    visit.partner > start && visit.partner < end);
+  const over = visits.filter(visit => visit.over);
+  const segments = knot.runs.map((run, i) => ({
+    start: Math.max(run.start, start),
+    end: Math.min(run.end, end),
+    label: names[i],
+    to: names[i + 1],
+    color: targetRuns.find(section => section.label === names[i]).color,
+    working: false
+  }));
+  const turns = segments.map(({ start: tick, label }) => ({ tick, label, inner: label.startsWith('A') }));
+  turns.push({ tick: 4.2, label: 'B4', inner: false }, { tick: end, label: 'A4', inner: true });
+  function point(tick) {
+    const crossing = over.find(visit => Math.abs(tick - visit.tick) < .88);
+    const blend = crossing ? 1 - Math.abs(tick - crossing.tick) / .88 : 0;
+    return {
+      angle: Math.PI - knot.point(tick).angle,
+      level: -.5 * Math.cos(Math.PI * tick / knot.leads),
+      liftWeight: blend ** 3 * (10 - 15 * blend + 6 * blend ** 2),
+      liftAtStep: 0
+    };
+  }
+  return { start, end, visits, segments, turns, point, flatPoint: knot.point };
+}

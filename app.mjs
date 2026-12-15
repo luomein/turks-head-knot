@@ -1009,6 +1009,83 @@ function createResultTabs() {
 
 const resultTabs = createResultTabs();
 
+const lesson = document.querySelector('#topic-lesson');
+const stages = document.querySelector('#topic-stages');
+const family = document.querySelector('#lengthening-family');
+const topicLinks = document.querySelectorAll('.topic-nav a');
+const raising = [[3, 2], [5, 4], [7, 6]];
+const lengthening = [
+  { leads: 3, start: 4, guide: 'https://howtotiethings.com/knots/under-plait-lengthening-turks-head/' },
+  { leads: 5, start: 6, guide: 'https://goldenknots.com/turksheadnotes.html' },
+  { leads: 5, start: 7, guide: 'https://goldenknots.com/turksheadnotes.html' },
+  { leads: 5, start: 8, guide: 'https://goldenknots.com/turksheadnotes.html' },
+  { leads: 5, start: 9, guide: 'https://goldenknots.com/turksheadnotes.html' }
+];
+let topic = 'basic';
+let stage = 0;
+const knotLabel = ([leads, bights]) => `${leads}L × ${bights}B`;
+
+lengthening.forEach(({ leads, start }, i) => family.add(new Option(knotLabel([leads, start]), i)));
+
+function showTopic(refreshKnot = true) {
+  const isRaising = topic === 'raising';
+  const example = lengthening[Number(family.value)];
+  const sequence = isRaising ? raising : [0, 1, 2].map(repeat => [example.leads, example.start + repeat * example.leads]);
+  const [leads, bights] = sequence[stage];
+  const previous = stage ? knotLabel(sequence[stage - 1]) : '';
+  document.querySelector('#topic-title').textContent = t(`topics.${topic}`);
+  document.querySelector('#topic-intro').textContent = t(isRaising ? 'topics.raisingIntro' : 'topics.lengtheningIntro');
+  document.querySelector('#lengthening-family-control').hidden = isRaising;
+  document.querySelector('#topic-guide').href = isRaising ? 'https://goldenknots.com/handout7x6.pdf' : example.guide;
+  document.querySelector('#topic-stage-note').textContent = t(
+    stage === 0 ? 'topics.start' : isRaising ? 'topics.raised' : 'topics.lengthened',
+    { leads, bights, previous, added: leads }
+  );
+  stages.replaceChildren(...sequence.map((pair, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = knotLabel(pair);
+    button.setAttribute('aria-pressed', String(index === stage));
+    button.addEventListener('click', () => {
+      stage = index;
+      showTopic();
+      stages.children[index].focus();
+    });
+    return button;
+  }));
+  if (refreshKnot) {
+    error.hidden = true;
+    results.hidden = false;
+    const direction = form.elements.direction.value;
+    current = { leads, bights, direction };
+    render(generateKnot(leads, bights, direction), direction);
+  } else {
+    generate(false);
+  }
+}
+
+function navigateTopic() {
+  const page = location.hash.slice(1);
+  topic = ['raising', 'lengthening'].includes(page) ? page : 'basic';
+  stage = 0;
+  const basic = topic === 'basic';
+  form.hidden = !basic;
+  lesson.hidden = basic;
+  for (const link of topicLinks) {
+    if (link.hash === '#' + topic) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.querySelector('#topics-menu').open = !basic;
+  if (basic) generate();
+  else showTopic();
+}
+
+family.addEventListener('change', () => {
+  stage = 0;
+  showTopic();
+});
+window.addEventListener('hashchange', navigateTopic);
+
 for (const [id, language] of Object.entries(dictionary.locales)) languageSelect.add(new Option(language.name, id));
 for (const id of Object.keys(dictionary.cultures)) cultureSelect.add(new Option('', id));
 languageSelect.value = locale;
@@ -1021,7 +1098,8 @@ languageSelect.addEventListener('change', () => {
   applyLanguage();
   renderGlossary();
   album.localize();
-  generate(false);
+  if (topic === 'basic') generate(false);
+  else showTopic(false);
 });
 cultureSelect.addEventListener('change', () => {
   culture = cultureSelect.value;
@@ -1033,4 +1111,4 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   generate();
 });
-generate();
+navigateTopic();

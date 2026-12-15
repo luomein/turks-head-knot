@@ -117,6 +117,22 @@
         "glossary": "Craft glossary",
         "variety": "Language variety",
         "source": "Source"
+      },
+      "topics": {
+        "navigation": "Knot navigation",
+        "basic": "Basic",
+        "heading": "Topics",
+        "raising": "Raising",
+        "lengthening": "Lengthening",
+        "family": "Starting knot",
+        "stages": "Knot stages",
+        "guide": "View the tying guide",
+        "raisingIntro": "Follow one square-knot family from 3 leads and 2 bights to 7 leads and 6 bights. Leave the starter loose and keep the working end free for the added passes.",
+        "lengtheningIntro": "Keep the lead count fixed and add one complete zigzag at a time. The examples add 3 bights per repeat with 3 leads, or 5 with 5 leads. Each starter has its own repeating weave.",
+        "diagramNote": "The diagrams and tying table show the selected knot. The linked guide shows how to work the added passes into the previous weave.",
+        "start": "Start with {leads} leads and {bights} bights. Use the diagrams to trace the cord and the tying table to build the starter.",
+        "raised": "From {previous}, work the working end into the existing weave. This raise adds 2 leads and 2 bights.",
+        "lengthened": "From {previous}, work one more complete repeat of the same plait. The band keeps {leads} leads and gains {added} bights."
       }
     },
     "zh-TW": {
@@ -234,6 +250,22 @@
         "glossary": "工藝詞彙表",
         "variety": "語別",
         "source": "來源"
+      },
+      "topics": {
+        "navigation": "繩結導覽",
+        "basic": "基本",
+        "heading": "主題",
+        "raising": "增寬",
+        "lengthening": "延長",
+        "family": "起始繩結",
+        "stages": "繩結階段",
+        "guide": "查看編織教學",
+        "raisingIntro": "觀察同一系列的繩結如何從 3 圈 2 個反折點擴編到 7 圈 6 個反折點。起始繩結先織鬆一些，並保留可繼續穿繞的工作端。",
+        "lengtheningIntro": "固定圈數，每次多編一個完整的折返循環。3 圈示例每次增加 3 個反折點，5 圈示例每次增加 5 個。起始繩結決定後續的重複編法。",
+        "diagramNote": "平面圖、3D 圖和步驟表都顯示所選階段的繩結。下方教學會示範如何在原有繩結中加入新的繩段。",
+        "start": "從 {leads} 圈、{bights} 個反折點開始。可用圖示追蹤繩路，並依步驟表編出起始繩結。",
+        "raised": "從 {previous} 開始，將工作端穿入既有繩結。這次擴編會增加 2 圈及 2 個反折點。",
+        "lengthened": "從 {previous} 開始，依原編法再完成一個循環。維持 {leads} 圈，並增加 {added} 個反折點。"
       }
     }
   },

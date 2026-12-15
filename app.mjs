@@ -1013,6 +1013,8 @@ const lesson = document.querySelector('#topic-lesson');
 const stages = document.querySelector('#topic-stages');
 const family = document.querySelector('#lengthening-family');
 const topicLinks = document.querySelectorAll('.topic-nav a');
+const topicsMenu = document.querySelector('#topics-menu');
+const topicsSummary = topicsMenu.querySelector('summary');
 const raising = [[3, 2], [5, 4], [7, 6]];
 const lengthening = [
   { leads: 3, start: 4, guide: 'https://howtotiethings.com/knots/under-plait-lengthening-turks-head/' },
@@ -1133,7 +1135,8 @@ function navigateTopic() {
     if (link.hash === '#' + topic) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.querySelector('#topics-menu').open = !basic;
+  topicsMenu.open = false;
+  topicsSummary.toggleAttribute('data-topic-active', !basic);
   if (basic) generate();
   else showTopic();
 }
@@ -1141,6 +1144,20 @@ function navigateTopic() {
 family.addEventListener('change', () => {
   stage = 0;
   showTopic();
+});
+for (const link of topicsMenu.querySelectorAll('a')) {
+  link.addEventListener('click', () => {
+    topicsMenu.open = false;
+    topicsSummary.focus({ preventScroll: true });
+  });
+}
+document.addEventListener('pointerdown', event => {
+  if (topicsMenu.open && !topicsMenu.contains(event.target)) topicsMenu.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !topicsMenu.open) return;
+  topicsMenu.open = false;
+  if (topicsMenu.contains(document.activeElement)) topicsSummary.focus();
 });
 window.addEventListener('hashchange', navigateTopic);
 

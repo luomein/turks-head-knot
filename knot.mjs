@@ -161,6 +161,10 @@ export function generateLengthening(knot) {
     return index + 1 < frame.pass || (index + 1 === frame.pass && tick <= frame.end);
   }
 
+  // The starter closes across the compressed repeat. Once tracing begins,
+  // retain the entire target cord and use progress only for emphasis.
+  const visibleAt = (tick, step) => step > 0 || laidThrough(tick, 0);
+
   function segments(step) {
     const frame = frames[step];
     const previous = frames[step - 1];
@@ -175,9 +179,9 @@ export function generateLengthening(knot) {
     return ordered.slice(0, -1).flatMap((start, i) => {
       const end = ordered[i + 1];
       const middle = (start + end) / 2;
-      if (!laidThrough(middle, step)) return [];
+      if (!visibleAt(middle, step)) return [];
       const run = runs[Math.floor(middle / leads)];
-      return [{ ...run, start, end, working: step > 0 && !laidThrough(middle, step - 1) }];
+      return [{ ...run, start, end, working: step > 0 && laidThrough(middle, step) && !laidThrough(middle, step - 1) }];
     });
   }
 
@@ -194,7 +198,7 @@ export function generateLengthening(knot) {
 
   function point(tick, _end, step) {
     const crossing = overVisits.find(v => Math.abs(v.tick - tick) < .88 &&
-      laidThrough(v.tick, step) && laidThrough(v.partner, step));
+      visibleAt(v.tick, step) && visibleAt(v.partner, step));
     const blend = crossing ? 1 - Math.abs(tick - crossing.tick) / .88 : 0;
     return {
       angle: Math.PI - flatPoint(tick, step).angle,
@@ -205,5 +209,5 @@ export function generateLengthening(knot) {
   }
 
   const turns = runs.map(({ start: tick, label }) => ({ tick, label, inner: label.startsWith('A') }));
-  return { frames, point, flatPoint, visits, turns, segments, laidThrough, starter: bights - leads };
+  return { frames, point, flatPoint, visits, turns, segments, visibleAt, starter: bights - leads };
 }

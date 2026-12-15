@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, validate } from './knot.mjs?v=lengthening-views-1';
+import { generateLengthening, generateRaise, generateKnot, validate } from './knot.mjs?v=lengthening-continuous-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -212,7 +212,7 @@ function renderDiagram(knot, container = diagram) {
 const workingTip = '#c35117';
 
 function walkthroughInstruction(walkthrough, frame) {
-  if (walkthrough.laidThrough) {
+  if (walkthrough.visibleAt) {
     return t(`topics.lengthen_${frame.kind}`, {
       bights: walkthrough.starter, pass: frame.pass,
       section: frame.earlier ? `${frame.earlier.label} → ${frame.earlier.to}` : '',
@@ -230,7 +230,7 @@ function walkthroughInstruction(walkthrough, frame) {
 }
 
 function walkthroughTurns(raise, step) {
-  if (raise.laidThrough) return raise.turns.filter(turn => raise.laidThrough(turn.tick, step));
+  if (raise.visibleAt) return raise.turns.filter(turn => raise.visibleAt(turn.tick, step));
   const tail = { tick: raise.start, label: t('topics.raiseTail') };
   return [tail, ...raise.turns.filter(turn => turn.tick <= raise.frames[step].end)];
 }
@@ -249,7 +249,7 @@ function renderWalkthroughDiagram(raise) {
   return step => {
     const frame = raise.frames[step];
     const point = tick => raise.flatPoint(tick, step);
-    const laid = tick => raise.laidThrough ? raise.laidThrough(tick, step) : tick < frame.end;
+    const laid = tick => raise.visibleAt ? raise.visibleAt(tick, step) : tick < frame.end;
     svg.setAttribute('aria-label', walkthroughInstruction(raise, frame));
     svg.replaceChildren();
     for (const segment of raise.segments(step)) {
@@ -714,7 +714,7 @@ function createKnotPreview() {
       raiseNote.textContent = walkthroughInstruction(raise, raise.frames[step]);
       updateFlatStep(value);
       updateInstructionStep(value);
-      status.value = t(raise.laidThrough ? 'topics.lengthenProgress' : 'topics.raiseProgress', { step: value, total: stepCount() });
+      status.value = t(raise.visibleAt ? 'topics.lengthenProgress' : 'topics.raiseProgress', { step: value, total: stepCount() });
       slider.setAttribute('aria-valuetext', `${status.value}. ${raiseNote.textContent}`);
       draw();
       return;
@@ -1038,7 +1038,8 @@ function render(knot, direction, refreshPreview = true) {
     : topic === 'lengthening' ? generateLengthening(knot) : null;
   document.querySelector('#knots-crossing-key').hidden = Boolean(raise);
   document.querySelector('#regular-tying-help').hidden = Boolean(raise);
-  document.querySelector('#crossings-heading').textContent = t(raise ? 'topics.raiseAction' : 'instructions.crossings');
+  document.querySelector('#crossings-heading').textContent = t(raise?.visibleAt ? 'topics.lengthenAction' : raise ? 'topics.raiseAction' : 'instructions.crossings');
+  document.querySelector('#walkthrough-heading').textContent = t(raise?.visibleAt ? 'topics.lengthenTrace' : 'topics.raiseWalkthrough');
   if (raise) {
     updateFlatStep = renderWalkthroughDiagram(raise);
     raise.frames.forEach((frame, index) => {
@@ -1051,7 +1052,7 @@ function render(knot, direction, refreshPreview = true) {
       row.insertCell().append(button);
       const action = row.insertCell();
       action.textContent = walkthroughInstruction(raise, frame);
-      const activeSegments = raise.segments(index).filter(segment => segment.working || (index === 0 && !raise.laidThrough));
+      const activeSegments = raise.segments(index).filter(segment => segment.working || (index === 0 && !raise.visibleAt));
       const uniqueSections = new Map(activeSegments.map(segment => [segment.label, segment]));
       for (const segment of uniqueSections.values()) {
         const section = document.createElement('span');
@@ -1062,7 +1063,7 @@ function render(knot, direction, refreshPreview = true) {
         swatch.setAttribute('aria-hidden', 'true');
         const tail = t('topics.raiseTail');
         const from = segment.label ?? tail;
-        const end = !raise.laidThrough && segment.end === frame.end && frame.end < raise.frames.at(-1).end &&
+        const end = !raise.visibleAt && segment.end === frame.end && frame.end < raise.frames.at(-1).end &&
           !raise.turns.some(turn => turn.tick === frame.end)
           ? t('topics.raiseEnd')
           : segment.to ?? tail;

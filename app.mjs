@@ -1518,7 +1518,7 @@ function showTopic(refreshKnot = true) {
     : example.guide;
   if (!isRaising) {
     document.querySelector('#topic-stage-note').textContent = t(
-      leads === 3 && bights === 7 ? 'topics.plaitIntro' : 'topics.lengthened', { leads, bights, previous, added: leads }
+      'topics.lengthened', { previous, added: leads }
     );
   }
   stages.replaceChildren(...(isRaising ? [] : sequence).map((pair, index) => {
@@ -1533,6 +1533,12 @@ function showTopic(refreshKnot = true) {
     });
     return button;
   }));
+  if (!isRaising) {
+    error.hidden = true;
+    preview.pause();
+    results.hidden = true;
+    return;
+  }
   if (refreshKnot) {
     error.hidden = true;
     results.hidden = false;
@@ -1559,7 +1565,7 @@ function navigateTopic() {
   topicsToggle.toggleAttribute('data-topic-active', !basic);
   if (basic) generate();
   else {
-    resultTabs.show3D();
+    if (topic === 'raising') resultTabs.show3D();
     showTopic();
   }
 }

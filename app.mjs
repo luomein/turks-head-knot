@@ -1018,6 +1018,7 @@ const topicsSummary = topicsMenu.querySelector('summary');
 const raising = [[3, 2], [5, 4], [7, 6]];
 const lengthening = [
   { leads: 3, start: 4, guide: 'https://howtotiethings.com/knots/under-plait-lengthening-turks-head/' },
+  { leads: 4, start: 3, guide: 'https://www.mi.sanu.ac.rs/vismath/pennock1/index.html' },
   { leads: 5, start: 6, guide: 'https://goldenknots.com/turksheadnotes.html' },
   { leads: 5, start: 7, guide: 'https://goldenknots.com/turksheadnotes.html' },
   { leads: 5, start: 8, guide: 'https://goldenknots.com/turksheadnotes.html' },
@@ -1091,6 +1092,10 @@ function showTopic(refreshKnot = true) {
   document.querySelector('#topic-intro').textContent = t(isRaising ? 'topics.raisingIntro' : 'topics.lengtheningIntro');
   document.querySelector('#lengthening-family-control').hidden = isRaising;
   repeatPanel.hidden = isRaising;
+  document.querySelector('#raise-closeup').hidden = !isRaising || stage !== 1;
+  document.querySelector('#topic-guide').textContent = t(
+    !isRaising && leads === 4 ? 'topics.geometryGuide' : 'topics.guide'
+  );
   if (!isRaising) {
     repeatProgress.max = leads;
     if (refreshKnot) repeatProgress.value = leads;

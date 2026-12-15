@@ -253,3 +253,8 @@ footer a { color: var(--muted); }
 #weave-drawing svg { display: block; width: 100%; max-width: 640px; background: #fffdf5; }
 #weave-drawing text { fill: var(--ink); font: 600 13px system-ui, sans-serif; }
 #weave-repeat input { width: min(55vw, 19rem); }
+
+#raise-closeup { margin: .9rem 0; padding: .8rem 0; border-block: 1px solid var(--rule); }
+#raise-closeup h3 { margin: 0 0 .45rem; }
+#raise-closeup figure { max-width: 32rem; margin: 0 0 .65rem; }
+#raise-closeup svg { display: block; width: 100%; max-width: 300px; }

@@ -71,3 +71,35 @@ export function generateKnot(leads, bights, direction) {
 
   return { leads, bights, direction, ticks, point, visits, runs };
 }
+
+// Start four ticks into the regular 5L × 4B projection. At tick 28,
+// the first three wraps have the same signed crossing order as 3L × 2B.
+export function firstRaise(direction) {
+  const knot = generateKnot(5, 4, direction);
+  const visits = knot.visits.map(({ tick, partner, over }) => ({
+    tick: tick < 4 ? tick + knot.ticks : tick,
+    partner: partner < 4 ? partner + knot.ticks : partner,
+    over
+  }));
+  const overVisits = visits.filter(visit => visit.over);
+  const frames = [{ end: 28, pass: 3 }];
+  for (const [pass, start, end] of [[4, 28, 36], [5, 36, 44]]) {
+    const crossings = visits.filter(v => v.tick >= start && v.tick < end && v.partner < v.tick)
+      .sort((a, b) => a.tick - b.tick);
+    crossings.forEach((crossing, index) => frames.push({
+      crossing, pass, index: index + 1, count: crossings.length, end: crossing.tick + .4
+    }));
+    frames.push({ end, pass });
+  }
+  function point(tick, end) {
+    const crossing = overVisits.find(v => v.tick < end && v.partner < end && Math.abs(v.tick - tick) < .88);
+    const blend = crossing ? 1 - Math.abs(tick - crossing.tick) / .88 : 0;
+    return {
+      angle: Math.PI - knot.point(tick).angle,
+      level: -.5 * Math.cos(Math.PI * tick / knot.leads),
+      liftWeight: blend ** 3 * (10 - 15 * blend + 6 * blend ** 2),
+      liftAtStep: 0
+    };
+  }
+  return { frames, point };
+}

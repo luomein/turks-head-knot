@@ -1,4 +1,4 @@
-import { generateKnot, validate } from './knot.mjs?v=locale-1';
+import { firstRaise, generateKnot, validate } from './knot.mjs?v=raise-walkthrough-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -223,6 +223,12 @@ function createKnotPreview() {
   const undo = document.querySelector('#knot-undo');
   const snapshot = document.querySelector('#knot-snapshot');
   const status = document.querySelector('#knot-step-label');
+  const raiseControls = document.querySelector('#raise-controls');
+  const raiseToggle = document.querySelector('#raise-toggle');
+  const raiseNote = document.querySelector('#raise-step-note');
+  let raise;
+  const walkingRaise = () => Boolean(raise && raiseToggle.checked);
+  const stepCount = () => walkingRaise() ? raise.frames.length - 1 : runs.length;
   const radius = 100;
   const tubeRadius = 34;
   let crossingLift = liftInput.valueAsNumber;
@@ -397,7 +403,14 @@ function createKnotPreview() {
     if (surface.value === 'torus') drawTorus();
     else drawCylinder();
     visible = [];
-    strands.slice(0, step).forEach((strand, run) => {
+    const frame = walkingRaise() ? raise.frames[step] : null;
+    const paths = frame ? [[4, 28], [28, Math.min(36, frame.end)], [36, frame.end]].map(([start, end]) => {
+      const samples = Math.max(0, Math.ceil((end - start) * 24));
+      return samples ? Array.from({ length: samples + 1 }, (_, i) =>
+        raise.point(start + (end - start) * i / samples, frame.end)) : [];
+    }) : strands.slice(0, step);
+    paths.forEach((strand, run) => {
+      if (!strand.length) return;
       let start = projectCord(strand[0]);
       for (let i = 1; i < strand.length; i++) {
         const point = strand[i];
@@ -413,7 +426,7 @@ function createKnotPreview() {
     context.lineCap = 'butt';
     const mutedColors = selected === -1 ? [] : runs.map(run => `color-mix(in srgb, ${run.color} 45%, #dce0d6)`);
     for (const segment of visible) {
-      const muted = selected !== -1 && selected !== segment.run;
+      const muted = !frame && selected !== -1 && selected !== segment.run;
       context.beginPath();
       const dx = segment.end.x - segment.start.x;
       const dy = segment.end.y - segment.start.y;
@@ -423,11 +436,25 @@ function createKnotPreview() {
       context.strokeStyle = muted ? '#929d93' : '#28312f';
       context.lineWidth = Math.max(2, cordWidth * view.scale + 1.3);
       context.stroke();
-      context.strokeStyle = muted ? mutedColors[segment.run] : runs[segment.run].color;
+      context.strokeStyle = frame
+        ? segment.run > 0 && segment.run === frame.pass - 3 ? '#c35117' : '#62736a'
+        : muted ? mutedColors[segment.run] : runs[segment.run].color;
       context.lineWidth = Math.max(1.2, cordWidth * view.scale);
       context.stroke();
     }
-    drawTurnLabels(width);
+    if (frame?.crossing) {
+      const p = projectCord(raise.point(frame.crossing.tick, frame.end));
+      if (p.depth >= surfaceDepth(ray(p.x, p.y))) {
+        context.font = '700 15px system-ui, sans-serif';
+        context.textAlign = 'center';
+        context.lineWidth = 4;
+        context.strokeStyle = '#fffdf7';
+        context.fillStyle = '#262d27';
+        const label = frame.crossing.over ? 'O' : 'U';
+        context.strokeText(label, p.x, p.y - 9);
+        context.fillText(label, p.x, p.y - 9);
+      }
+    } else if (!frame) drawTurnLabels(width);
     context.restore();
   }
 
@@ -472,6 +499,7 @@ function createKnotPreview() {
   }
 
   function nearest({ x, y }) {
+    if (walkingRaise()) return null;
     let target;
     let distance = 10;
     for (let i = visible.length - 1; i >= 0; i--) {
@@ -570,7 +598,7 @@ function createKnotPreview() {
     capture.drawImage(canvas, 0, 0, image.width, image.height);
     album.add({
       leads: currentKnot.leads, bights: currentKnot.bights, direction: currentKnot.direction,
-      step, total: runs.length, height, size: image.width, image: image.toDataURL('image/jpeg', .9)
+      step, total: stepCount(), height, size: image.width, image: image.toDataURL('image/jpeg', .9)
     });
   });
 
@@ -579,6 +607,22 @@ function createKnotPreview() {
   function showStep(value, showOverview = false) {
     overview = showOverview;
     step = value;
+    slider.value = value;
+    previous.disabled = value === 0;
+    next.disabled = value === stepCount();
+    if (walkingRaise()) {
+      const frame = raise.frames[step];
+      const key = frame.crossing ? 'raiseCrossing' : ['raiseReady', 'raiseFourthDone', 'raiseDone'][frame.pass - 3];
+      raiseNote.textContent = t(`topics.${key}`, {
+        pass: frame.pass, index: frame.index, count: frame.count,
+        earlierPass: frame.crossing ? Math.floor((frame.crossing.partner - 4) / 8) + 1 : null,
+        crossing: frame.crossing ? t(frame.crossing.over ? 'instructions.over' : 'instructions.under') : ''
+      });
+      status.value = t('topics.raiseProgress', { step: value, total: stepCount() });
+      slider.setAttribute('aria-valuetext', `${status.value}. ${raiseNote.textContent}`);
+      draw();
+      return;
+    }
     selected = overview ? -1 : step - 1;
     updateFlatStep(value, !overview);
     table.querySelectorAll('.run-button').forEach((control, i) => {
@@ -587,9 +631,6 @@ function createKnotPreview() {
       if (isCurrent) control.setAttribute('aria-current', 'step');
       else control.removeAttribute('aria-current');
     });
-    slider.value = value;
-    previous.disabled = value === 0;
-    next.disabled = value === runs.length;
     const run = runs[value - 1];
     status.value = overview ? t('cylinder.overview') : t('cylinder.stepStatus', { step: value, total: runs.length, run: run ? `${run.label} → ${run.to}` : t('cylinder.start') });
     slider.setAttribute('aria-valuetext', status.value);
@@ -628,19 +669,51 @@ function createKnotPreview() {
     yaw = wrapped(point.angle);
   }
 
+  function faceRaise(value) {
+    const frame = raise.frames[value];
+    const point = raise.point(frame.crossing?.tick ?? frame.end, frame.end);
+    yaw = wrapped(point.angle);
+    pitch = surface.value === 'torus' ? point.level * meridianSpan * verticalSign() : .22;
+    pitch = Math.max(-1.25, Math.min(1.25, pitch));
+  }
+
+  function setRaiseMode(enabled) {
+    pause();
+    raiseToggle.checked = enabled;
+    raiseNote.hidden = !enabled;
+    undo.disabled = enabled || history.length === 0;
+    slider.max = stepCount();
+    if (enabled) {
+      updateFlatStep(runs.length, false);
+      table.querySelectorAll('.run-button').forEach(button => {
+        button.removeAttribute('aria-current');
+        button.closest('tr').classList.remove('current-step');
+      });
+      faceRaise(0);
+    }
+    showStep(enabled ? 0 : runs.length, !enabled);
+  }
+
+  raiseToggle.addEventListener('change', () => setRaiseMode(raiseToggle.checked));
+
   function jump(value, activeRun) {
     pause();
-    if (activeRun !== undefined) faceRun(activeRun);
+    if (activeRun !== undefined) {
+      if (walkingRaise()) setRaiseMode(false);
+      faceRun(activeRun);
+    }
+    if (walkingRaise()) faceRaise(value);
     showStep(value);
   }
 
   previous.addEventListener('click', () => jump(Math.max(0, step - 1)));
-  next.addEventListener('click', () => jump(Math.min(runs.length, step + 1)));
+  next.addEventListener('click', () => jump(Math.min(stepCount(), step + 1)));
   orientation.addEventListener('change', draw);
   surface.addEventListener('change', () => {
     document.querySelector('#knot-height-control').hidden = surface.value === 'torus';
     heightInput.disabled = surface.value === 'torus';
     pitch = surface.value === 'torus' ? .9 : .36;
+    if (walkingRaise()) faceRaise(step);
     draw();
   });
 
@@ -649,16 +722,16 @@ function createKnotPreview() {
       pause();
       return;
     }
-    if (step === runs.length) showStep(0);
+    if (step === stepCount()) showStep(0);
     updatePlayButton(true);
     timer = setInterval(() => {
+      if (walkingRaise()) faceRaise(step + 1);
       showStep(step + 1);
-      if (step === runs.length) pause();
-    }, 750);
+      if (step === stepCount()) pause();
+    }, walkingRaise() ? 1600 : 750);
   });
   slider.addEventListener('input', () => {
-    pause();
-    showStep(Number(slider.value));
+    jump(Number(slider.value));
   });
   heightInput.addEventListener('input', () => {
     if (!heightInput.validity.valid) return;
@@ -674,7 +747,7 @@ function createKnotPreview() {
   liftInput.addEventListener('change', () => liftInput.reportValidity());
   new ResizeObserver(draw).observe(canvas);
 
-  function load(knot) {
+  function load(knot, showRaise) {
     pause();
     runs = knot.runs;
     currentKnot = knot;
@@ -702,7 +775,9 @@ function createKnotPreview() {
         liftAtStep: crossing ? Math.floor(Math.max(crossing.tick, crossing.partner) / knot.leads) + 1 : Infinity
       };
     }));
-    showStep(runs.length, true);
+    raise = showRaise ? firstRaise(knot.direction) : null;
+    raiseControls.hidden = !raise;
+    setRaiseMode(Boolean(raise));
   }
 
   return { load, pause, jump, localize() {
@@ -895,7 +970,7 @@ function render(knot, direction, refreshPreview = true) {
       document.querySelector('#knot-3d').scrollIntoView({ block: 'nearest' });
     });
   });
-  if (refreshPreview) preview.load(knot);
+  if (refreshPreview) preview.load(knot, topic === 'raising' && stage === 1);
   else preview.localize();
   summary.textContent = t('generator.summary', { ...knot, crossings: knot.visits.length / 2, direction: directionName(direction) });
 }
@@ -1113,6 +1188,7 @@ function showTopic(refreshKnot = true) {
     button.setAttribute('aria-pressed', String(index === stage));
     button.addEventListener('click', () => {
       stage = index;
+      if (isRaising && index === 1) resultTabs.show3D();
       showTopic();
       stages.children[index].focus();
     });

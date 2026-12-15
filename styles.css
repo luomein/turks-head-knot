@@ -258,3 +258,7 @@ footer a { color: var(--muted); }
 #raise-closeup h3 { margin: 0 0 .45rem; }
 #raise-closeup figure { max-width: 32rem; margin: 0 0 .65rem; }
 #raise-closeup svg { display: block; width: 100%; max-width: 300px; }
+
+#raise-controls { padding: .75rem 1rem 0; }
+#raise-controls label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+#raise-step-note { margin: .25rem 0 0; }

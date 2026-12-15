@@ -144,7 +144,13 @@
         "raiseSetup": "Leave the 3L × 2B starter loose. Take the free end and lay it beside the third pass, reversing the crossing at each strand they both meet.",
         "raiseCrossings": "Blue is the third pass. Orange is the working end on its fourth pass. At the left gray strand, blue goes under and orange goes over. At the right gray strand, blue goes over and orange goes under.",
         "raiseFinish": "The fifth pass completes the 5L × 4B weave and brings the working end back beside the standing part, the strand leading to the original starting end. The close-up shows two crossings. Follow the illustrated guide for the full route.",
-        "raiseGuide": "See the full 3L × 2B to 5L × 4B tying sequence"
+        "raiseGuide": "See the full 3L × 2B to 5L × 4B tying sequence",
+        "raiseWalkthrough": "Follow the working end",
+        "raiseReady": "Start with the loose 3L × 2B weave in gray. Select Next or Play to lay the fourth pass in orange. The view turns to face each crossing.",
+        "raiseCrossing": "Pass {pass}, crossing {index} of {count}. Take the orange working end {crossing} the strand from pass {earlierPass}.",
+        "raiseFourthDone": "Fourth pass complete. Bring the working end around to begin the fifth pass.",
+        "raiseDone": "Fifth pass complete. The working end is back at the start of the 5L × 4B knot.",
+        "raiseProgress": "Raise · {step} of {total}"
       }
     },
     "zh-TW": {
@@ -289,7 +295,13 @@
         "raiseSetup": "先將 3 圈 2 個反折點的繩結留鬆。用工作端沿第三圈旁邊編第四圈，遇到相同的繩段時，將上下交叉的順序對調。",
         "raiseCrossings": "藍色是第三圈，橘色是第四圈的工作端。在左側灰繩，藍繩從下方穿過、橘繩從上方跨過。在右側灰繩，藍繩從上方跨過、橘繩從下方穿過。",
         "raiseFinish": "第五圈完成 5 圈 4 個反折點的繩結，工作端回到靠近起始端的繩段旁。此圖放大兩處交叉，完整穿繩路徑請見圖解。",
-        "raiseGuide": "查看從 3 圈 2 個反折點到 5 圈 4 個反折點的完整圖解"
+        "raiseGuide": "查看從 3 圈 2 個反折點到 5 圈 4 個反折點的完整圖解",
+        "raiseWalkthrough": "追蹤工作端",
+        "raiseReady": "灰色是留鬆的 3 圈 2 個反折點起始結。按下一段或播放，即可用橘色繩端編第四圈。視角會轉向每個交叉點。",
+        "raiseCrossing": "第 {pass} 圈，第 {index} 個交叉點（共 {count} 個）。橘色工作端在第 {earlierPass} 圈的繩段「{crossing}」。",
+        "raiseFourthDone": "第四圈完成。將工作端繞過來，開始編第五圈。",
+        "raiseDone": "第五圈完成。工作端回到 5 圈 4 個反折點繩結的起點。",
+        "raiseProgress": "增寬 · 第 {step} 步，共 {total} 步"
       }
     }
   },

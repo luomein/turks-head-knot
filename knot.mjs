@@ -211,3 +211,16 @@ export function generateLengthening(knot) {
   const turns = runs.map(({ start: tick, label }) => ({ tick, label, inner: label.startsWith('A') }));
   return { frames, point, flatPoint, visits, turns, segments, visibleAt, starter: bights - leads };
 }
+
+// ABoK #1315 uses both bights and the working end as the three parts of
+// an under-plait. Each outside-to-center move swaps adjacent positions.
+export function underPlaitMoves() {
+  const order = [0, 1, 2];
+  return Array.from({ length: 6 }, (_, index) => {
+    const outside = index % 2 === 0 ? 0 : 2;
+    const moving = order[outside];
+    const under = order[1];
+    [order[outside], order[1]] = [order[1], order[outside]];
+    return { outside, moving, under, order: [...order] };
+  });
+}

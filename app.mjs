@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, validate } from './knot.mjs?v=lengthening-continuous-1';
+import { generateLengthening, generateRaise, generateKnot, underPlaitMoves, validate } from './knot.mjs?v=under-plait-3d-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -211,7 +211,38 @@ function renderDiagram(knot, container = diagram) {
 
 const workingTip = '#c35117';
 
+const plaitColors = ['#2468b2', '#20805c', '#c35117'];
+const plaitPart = part => t(['topics.plaitBight1', 'topics.plaitBight2', 'topics.plaitEnd'][part]);
+
+function handLengthening(knot) {
+  const trace = generateLengthening(knot);
+  const moves = underPlaitMoves();
+  const last = trace.frames.length - 1;
+  const frames = [
+    { ...trace.frames[0], kind: 'plaitStarter' },
+    { kind: 'plaitSetup', plait: 0 },
+    ...moves.map((move, i) => ({ kind: 'plaitMove', plait: i + 1, move })),
+    { kind: 'plaitFree', plait: moves.length },
+    { ...trace.frames[last], kind: 'plaitResult' }
+  ];
+  const traceStep = step => step === frames.length - 1 ? last : 0;
+  return {
+    ...trace, frames, moves,
+    visibleAt: (tick, step) => trace.visibleAt(tick, traceStep(step)),
+    point: (tick, end, step) => trace.point(tick, end, traceStep(step)),
+    flatPoint: (tick, step) => trace.flatPoint(tick, traceStep(step)),
+    segments: step => trace.segments(traceStep(step)).map(segment => ({ ...segment, working: false }))
+  };
+}
+
 function walkthroughInstruction(walkthrough, frame) {
+  if (walkthrough.moves) {
+    const move = frame.move;
+    return t(`topics.${frame.kind}`, move ? {
+      part: plaitPart(move.moving), under: plaitPart(move.under),
+      side: t(move.outside === 0 ? 'topics.plaitLeft' : 'topics.plaitRight')
+    } : {});
+  }
   if (walkthrough.visibleAt) {
     return t(`topics.lengthen_${frame.kind}`, {
       bights: walkthrough.starter, pass: frame.pass,
@@ -264,7 +295,7 @@ function renderWalkthroughDiagram(raise) {
       }
       if (start < segment.end) path += arc(point, start, segment.end, 12);
       const width = segment.working ? 12 : 8;
-      const state = segment.working ? 'current' : step === 0 ? 'overview' : 'completed';
+      const state = segment.working ? 'current' : step === 0 || raise.moves ? 'overview' : 'completed';
       const group = svgElement('g', { class: 'run', 'data-run-state': state }, svg);
       svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': width + 2 }, group);
       svgElement('path', { d: path, fill: 'none', stroke: segment.color, 'stroke-width': width }, group);
@@ -278,7 +309,7 @@ function renderWalkthroughDiagram(raise) {
       svgElement('text', { x, y, 'font-size': 17, 'paint-order': 'stroke', stroke: '#fffdf7', 'stroke-width': 5 }, svg)
         .textContent = turn.label;
     }
-    if (frame.end !== null) {
+    if (frame.end != null && !raise.moves) {
       const tip = point(frame.end);
       svgElement('circle', { cx: tip.x, cy: tip.y, r: 5, fill: workingTip, stroke: '#fffdf7', 'stroke-width': 2 }, svg);
     }
@@ -467,6 +498,93 @@ function createKnotPreview() {
     context.stroke();
   }
 
+  function drawPlait(width, frame) {
+    const spacing = width * .19;
+    const row = width * .078;
+    const lane = index => (index - 1) * spacing;
+    const top = -width * .31;
+    const bottom = width * .28;
+    const angle = Math.max(-.6, Math.min(.6, yaw));
+    const tilt = Math.max(-.4, Math.min(.4, pitch));
+    const projectPart = ({ x, y, z }) => ({
+      x: width / 2 + x * Math.cos(angle) + z * Math.sin(angle),
+      y: width / 2 + y + z * Math.sin(tilt),
+      depth: z * Math.cos(angle) - x * Math.sin(angle)
+    });
+    const spans = [];
+    const order = [0, 1, 2];
+    for (let index = 0; index < frame.plait; index++) {
+      const move = raise.moves[index];
+      for (let position = 0; position < order.length; position++) {
+        const part = order[position];
+        spans.push({
+          part, active: index === frame.plait - 1 && part === frame.move?.moving,
+          y1: top + index * row, y2: top + (index + 1) * row,
+          x1: lane(position), x2: lane(move.order.indexOf(part)),
+          depth: part === move.moving ? -width * .055 : part === move.under ? width * .022 : 0
+        });
+      }
+      order.splice(0, order.length, ...move.order);
+    }
+
+    const samples = [];
+    const tips = [];
+    for (let part = 0; part < order.length; part++) {
+      const x = lane(order.indexOf(part));
+      const end = part === 2 ? bottom + row * .45 : bottom;
+      const active = frame.move?.moving === part;
+      const legs = part === 2 ? [0] : [-width * .017, width * .017];
+      const add = (a, b, activeSpan) => {
+        const p = projectPart(a);
+        const q = projectPart(b);
+        samples.push({ p, q, part, active: activeSpan, depth: (p.depth + q.depth) / 2 });
+      };
+      for (const leg of legs) {
+        let prev = { x: lane(part) + leg, y: top, z: 0 };
+        for (const span of spans.filter(span => span.part === part)) {
+          for (let i = 1; i <= 24; i++) {
+            const t = i / 24;
+            const blend = t * t * (3 - 2 * t);
+            const point = { x: span.x1 + (span.x2 - span.x1) * blend + leg,
+              y: span.y1 + (span.y2 - span.y1) * t, z: span.depth * Math.sin(Math.PI * t) };
+            add(prev, point, span.active);
+            prev = point;
+          }
+        }
+        add(prev, { x: x + leg, y: end, z: 0 }, active);
+      }
+      if (part !== 2) {
+        const r = legs[1];
+        for (let i = 0; i < 16; i++) {
+          const curve = n => ({ x: x + r * Math.cos(n * Math.PI / 16), y: end + r * Math.sin(n * Math.PI / 16), z: 0 });
+          add(curve(i), curve(i + 1), active);
+        }
+      }
+      tips.push({ point: projectPart({ x, y: end + width * .045, z: 0 }), part });
+    }
+
+    samples.sort((a, b) => a.depth - b.depth);
+    context.lineCap = 'round';
+    for (const { p, q, part, active } of samples) {
+      context.beginPath();
+      context.moveTo(p.x, p.y);
+      context.lineTo(q.x, q.y);
+      const vivid = active || frame.plait === 0;
+      context.strokeStyle = vivid ? '#28312f' : '#929d93';
+      context.lineWidth = vivid ? 6 : 5;
+      context.stroke();
+      context.strokeStyle = vivid ? plaitColors[part] : `color-mix(in srgb, ${plaitColors[part]} 45%, #dce0d6)`;
+      context.lineWidth -= 2;
+      context.stroke();
+    }
+    context.font = '600 12px system-ui, sans-serif';
+    context.textAlign = 'center';
+    context.fillStyle = '#202b28';
+    for (const { point, part } of tips) context.fillText(plaitPart(part), point.x, point.y);
+    context.fillText(t('topics.plaitToStarter'), width / 2, top + width / 2 - 12);
+    if (frame.move) context.fillText('U', width / 2, top + width / 2 + (frame.plait - .5) * row + 4);
+  }
+
   function draw() {
     const width = canvas.clientWidth;
     if (!context || !width) return;
@@ -476,6 +594,12 @@ function createKnotPreview() {
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, width, width);
     context.save();
+    const plaitFrame = raise?.frames[step];
+    if (plaitFrame?.plait != null) {
+      drawPlait(width, plaitFrame);
+      context.restore();
+      return;
+    }
     const half = height / 2 + 12;
     const cordWidth = Math.min(4, 64 / Math.max(1, runs.length));
     const extent = surface.value === 'torus' ? radius + tubeRadius + crossingLift : Math.hypot(radius + crossingLift, half);
@@ -525,7 +649,7 @@ function createKnotPreview() {
       context.stroke();
     }
     drawTurnLabels(width, frame);
-    if (frame && frame.end !== null) {
+    if (frame && frame.end != null && !raise.moves) {
       const tip = projectCord(raise.point(frame.end, frame.end, step));
       if (tip.depth >= surfaceDepth(ray(tip.x, tip.y))) {
         context.beginPath();
@@ -762,6 +886,11 @@ function createKnotPreview() {
 
   function faceRaise(value) {
     const frame = raise.frames[value];
+    if (frame.plait != null) {
+      yaw = -.25;
+      pitch = .22;
+      return;
+    }
     const point = raise.point(frame.crossing?.tick ?? frame.end ?? currentKnot.leads, frame.end, value);
     yaw = wrapped(point.angle);
     pitch = surface.value === 'torus' ? point.level * meridianSpan * verticalSign() : .22;
@@ -1035,11 +1164,11 @@ function render(knot, direction, refreshPreview = true) {
   diagram.replaceChildren();
   table.replaceChildren();
   const raise = topic === 'raising' ? generateRaise(knot.leads - 2, direction)
-    : topic === 'lengthening' ? generateLengthening(knot) : null;
+    : topic === 'lengthening' ? (knot.leads === 3 && knot.bights === 7 ? handLengthening(knot) : generateLengthening(knot)) : null;
   document.querySelector('#knots-crossing-key').hidden = Boolean(raise);
   document.querySelector('#regular-tying-help').hidden = Boolean(raise);
   document.querySelector('#crossings-heading').textContent = t(raise?.visibleAt ? 'topics.lengthenAction' : raise ? 'topics.raiseAction' : 'instructions.crossings');
-  document.querySelector('#walkthrough-heading').textContent = t(raise?.visibleAt ? 'topics.lengthenTrace' : 'topics.raiseWalkthrough');
+  document.querySelector('#walkthrough-heading').textContent = t(raise?.moves ? 'topics.plaitHeading' : raise?.visibleAt ? 'topics.lengthenTrace' : 'topics.raiseWalkthrough');
   if (raise) {
     updateFlatStep = renderWalkthroughDiagram(raise);
     raise.frames.forEach((frame, index) => {
@@ -1052,6 +1181,13 @@ function render(knot, direction, refreshPreview = true) {
       row.insertCell().append(button);
       const action = row.insertCell();
       action.textContent = walkthroughInstruction(raise, frame);
+      if (frame.move) {
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.backgroundColor = plaitColors[frame.move.moving];
+        swatch.setAttribute('aria-hidden', 'true');
+        action.prepend(swatch, ' ');
+      }
       const activeSegments = raise.segments(index).filter(segment => segment.working || (index === 0 && !raise.visibleAt));
       const uniqueSections = new Map(activeSegments.map(segment => [segment.label, segment]));
       for (const segment of uniqueSections.values()) {
@@ -1330,7 +1466,7 @@ function showTopic(refreshKnot = true) {
     : example.guide;
   if (!isRaising) {
     document.querySelector('#topic-stage-note').textContent = t(
-      'topics.lengthened', { leads, bights, previous, added: leads }
+      leads === 3 && bights === 7 ? 'topics.plaitIntro' : 'topics.lengthened', { leads, bights, previous, added: leads }
     );
   }
   stages.replaceChildren(...(isRaising ? [] : sequence).map((pair, index) => {

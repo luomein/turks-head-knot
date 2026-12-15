@@ -1,4 +1,4 @@
-import { firstRaise, generateKnot, validate } from './knot.mjs?v=raising-views-1';
+import { firstRaise, generateKnot, validate } from './knot.mjs?v=raising-labels-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -209,8 +209,7 @@ function renderDiagram(knot, container = diagram) {
   return showRuns;
 }
 
-const workingCord = '#c35117';
-const laidCord = '#62736a';
+const workingTip = '#c35117';
 
 function raiseInstruction(frame) {
   const crossing = frame.crossing;
@@ -237,7 +236,7 @@ function renderRaiseDiagram(raise) {
     const frame = raise.frames[step];
     svg.setAttribute('aria-label', raiseInstruction(frame));
     svg.replaceChildren();
-    for (const segment of raise.segments(frame)) {
+    for (const segment of raise.segments(step)) {
       let start = segment.start;
       let path = '';
       for (const gap of gaps) {
@@ -248,11 +247,22 @@ function renderRaiseDiagram(raise) {
         start = Math.max(start, gap.tick + gap.size);
       }
       if (start < segment.end) path += arc(point, start, segment.end, 12);
-      svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': 10 }, svg);
-      svgElement('path', { d: path, fill: 'none', stroke: segment.working ? workingCord : laidCord, 'stroke-width': 8 }, svg);
+      const width = segment.working ? 12 : 8;
+      svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': width + 2 }, svg);
+      svgElement('path', { d: path, fill: 'none', stroke: segment.color, 'stroke-width': width }, svg);
+    }
+    for (const turn of raise.turns) {
+      if (turn.tick > frame.end) break;
+      const p = point(turn.tick);
+      const radius = turn.inner ? 51 : 261;
+      const x = radius * Math.sin(p.angle);
+      const y = -radius * Math.cos(p.angle);
+      svgElement('line', { x1: p.x, y1: p.y, x2: x, y2: y, stroke: '#8a968e' }, svg);
+      svgElement('text', { x, y, 'font-size': 17, 'paint-order': 'stroke', stroke: '#fffdf7', 'stroke-width': 5 }, svg)
+        .textContent = turn.label;
     }
     const tip = point(frame.end);
-    svgElement('circle', { cx: tip.x, cy: tip.y, r: 5, fill: workingCord, stroke: '#fffdf7', 'stroke-width': 2 }, svg);
+    svgElement('circle', { cx: tip.x, cy: tip.y, r: 5, fill: workingTip, stroke: '#fffdf7', 'stroke-width': 2 }, svg);
     if (frame.crossing) {
       const p = point(frame.crossing.tick);
       const label = svgElement('text', {
@@ -456,7 +466,7 @@ function createKnotPreview() {
     else drawCylinder();
     visible = [];
     const frame = raise ? raise.frames[step] : null;
-    const segments = frame ? raise.segments(frame) : null;
+    const segments = frame ? raise.segments(step) : null;
     const paths = segments ? segments.map(({ start, end }) => {
       const samples = Math.ceil((end - start) * 24);
       return Array.from({ length: samples + 1 }, (_, i) =>
@@ -487,20 +497,22 @@ function createKnotPreview() {
       context.moveTo(segment.start.x - dx * overlap, segment.start.y - dy * overlap);
       context.lineTo(segment.end.x + dx * overlap, segment.end.y + dy * overlap);
       context.strokeStyle = muted ? '#929d93' : '#28312f';
-      context.lineWidth = Math.max(2, cordWidth * view.scale + 1.3);
+      const width = segments?.[segment.run].working ? cordWidth * 1.4 : cordWidth;
+      context.lineWidth = Math.max(2, width * view.scale + 1.3);
       context.stroke();
       context.strokeStyle = frame
-        ? segments[segment.run].working ? workingCord : laidCord
+        ? segments[segment.run].color
         : muted ? mutedColors[segment.run] : runs[segment.run].color;
-      context.lineWidth = Math.max(1.2, cordWidth * view.scale);
+      context.lineWidth = Math.max(1.2, width * view.scale);
       context.stroke();
     }
+    drawTurnLabels(width, frame);
     if (frame) {
       const tip = projectCord(raise.point(frame.end, frame.end));
       if (tip.depth >= surfaceDepth(ray(tip.x, tip.y))) {
         context.beginPath();
         context.arc(tip.x, tip.y, 3, 0, tau);
-        context.fillStyle = workingCord;
+        context.fillStyle = workingTip;
         context.fill();
         context.strokeStyle = '#fffdf7';
         context.lineWidth = 1;
@@ -519,26 +531,31 @@ function createKnotPreview() {
         context.strokeText(label, p.x, p.y - 9);
         context.fillText(label, p.x, p.y - 9);
       }
-    } else if (!frame) drawTurnLabels(width);
+    }
     context.restore();
   }
 
-  function drawTurnLabels(width) {
-    if (!step) return;
+  function drawTurnLabels(width, frame) {
+    if (!step && !frame) return;
     const fontSize = runs.length > 20 ? 10 : 12;
     context.font = `600 ${fontSize}px system-ui, sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.lineJoin = 'round';
-    for (let i = 0; i <= step && i < runs.length; i++) {
-      // During playback, the last turn belongs to the endpoint just laid.
-      const point = i === step ? strands[i - 1].at(-1) : strands[i][0];
+    const turns = frame
+      ? raise.turns.filter(turn => turn.tick <= frame.end).map(turn => ({
+        ...turn, point: raise.point(turn.tick, frame.end)
+      }))
+      : runs.slice(0, step + 1).map((run, index) => ({
+        label: run.label, inner: index % 2 === 0,
+        point: index === step ? strands[index - 1].at(-1) : strands[index][0]
+      }));
+    for (const { point, label, inner } of turns) {
       const p = projectCord(point);
       if (p.depth < surfaceDepth(ray(p.x, p.y))) continue;
-      const label = runs[i].label;
       const pad = context.measureText(label).width / 2 + 3;
       const x = Math.max(pad, Math.min(width - pad, p.x));
-      const y = Math.max(fontSize, Math.min(width - fontSize, p.y + (i % 2 ? -1 : 1) * verticalSign() * (fontSize + 2)));
+      const y = Math.max(fontSize, Math.min(width - fontSize, p.y + (inner ? 1 : -1) * verticalSign() * (fontSize + 2)));
       context.beginPath();
       context.moveTo(p.x, p.y);
       context.lineTo(x, y);
@@ -1013,7 +1030,18 @@ function render(knot, direction, refreshPreview = true) {
       button.textContent = frame.crossing ? `${index} · ${frame.crossing.over ? 'O' : 'U'}` : String(index);
       button.addEventListener('click', () => preview.jump(index));
       row.insertCell().append(button);
-      row.insertCell().textContent = raiseInstruction(frame);
+      const action = row.insertCell();
+      action.textContent = raiseInstruction(frame);
+      for (const segment of raise.segments(index).filter(segment => index === 0 || segment.working)) {
+        const section = document.createElement('span');
+        section.className = 'raise-section';
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.backgroundColor = segment.color;
+        swatch.setAttribute('aria-hidden', 'true');
+        section.append(swatch, `${segment.label} → ${segment.to}`);
+        action.append(section);
+      }
       button.setAttribute('aria-label', `${index}. ${raiseInstruction(frame)}`);
     });
     if (refreshPreview) preview.load(knot, raise);

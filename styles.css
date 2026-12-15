@@ -258,3 +258,6 @@ footer a { color: var(--muted); }
 #raise-controls { padding: .75rem 1rem 0; }
 #raise-controls h3 { margin: 0 0 .25rem; font-size: 1rem; }
 #raise-step-note { margin: 0; }
+
+.raise-section { display: inline-flex; align-items: center; gap: .4rem; margin: .25rem .65rem 0 0; white-space: nowrap; }
+.raise-section:first-of-type { margin-left: .5rem; }

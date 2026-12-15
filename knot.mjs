@@ -102,10 +102,27 @@ export function firstRaise(direction) {
       liftAtStep: 0
     };
   }
-  function segments(frame) {
-    return [[4, 28, 3], [28, Math.min(36, frame.end), 4], [36, frame.end, 5]]
-      .filter(([start, end]) => end > start)
-      .map(([start, end, pass]) => ({ start, end, working: pass > 3 && pass === frame.pass }));
+  const sections = knot.runs.map(run => ({
+    ...run, start: Math.max(4, run.start)
+  }));
+  sections.push({ ...knot.runs[0], start: 40, end: 44 });
+  const turns = knot.runs.map(({ start, label }) => ({
+    tick: start || knot.ticks, label, inner: label.startsWith('A')
+  })).sort((a, b) => a.tick - b.tick);
+
+  function segments(step) {
+    const { end } = frames[step];
+    const previous = frames[step - 1]?.end ?? end;
+    return sections.flatMap(section => {
+      const start = section.start;
+      const stop = Math.min(section.end, end);
+      if (start >= stop) return [];
+      const split = Math.max(start, Math.min(previous, stop));
+      const laid = { ...section, end: split, working: false };
+      const added = { ...section, start: split, end: stop, working: true };
+      return [laid, added].filter(segment => segment.start < segment.end);
+    });
   }
-  return { frames, point, flatPoint: knot.point, visits, segments };
+
+  return { frames, point, flatPoint: knot.point, visits, segments, turns };
 }

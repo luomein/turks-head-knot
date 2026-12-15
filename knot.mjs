@@ -87,7 +87,8 @@ export function firstRaise(direction) {
     const crossings = visits.filter(v => v.tick >= start && v.tick < end && v.partner < v.tick)
       .sort((a, b) => a.tick - b.tick);
     crossings.forEach((crossing, index) => frames.push({
-      crossing, pass, index: index + 1, count: crossings.length, end: crossing.tick + .4
+      crossing: { ...crossing, earlierPass: Math.floor((crossing.partner - 4) / 8) + 1 },
+      pass, index: index + 1, count: crossings.length, end: crossing.tick + .4
     }));
     frames.push({ end, pass });
   }
@@ -101,5 +102,10 @@ export function firstRaise(direction) {
       liftAtStep: 0
     };
   }
-  return { frames, point };
+  function segments(frame) {
+    return [[4, 28, 3], [28, Math.min(36, frame.end), 4], [36, frame.end, 5]]
+      .filter(([start, end]) => end > start)
+      .map(([start, end, pass]) => ({ start, end, working: pass > 3 && pass === frame.pass }));
+  }
+  return { frames, point, flatPoint: knot.point, visits, segments };
 }

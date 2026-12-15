@@ -132,7 +132,13 @@
         "diagramNote": "The diagrams and tying table show the selected knot. The linked guide shows how to work the added passes into the previous weave.",
         "start": "Start with {leads} leads and {bights} bights. Use the diagrams to trace the cord and the tying table to build the starter.",
         "raised": "From {previous}, work the working end into the existing weave. This raise adds 2 leads and 2 bights.",
-        "lengthened": "From {previous}, work one more complete repeat of the same plait. The band keeps {leads} leads and gains {added} bights."
+        "lengthened": "From {previous}, work one more complete repeat of the same plait. The band keeps {leads} leads and gains {added} bights.",
+        "repeatTitle": "One complete repeat, unrolled",
+        "repeatHelp": "Follow the colors from left to right. Each numbered block contributes one bight. After all the blocks, the strands return to their starting order.",
+        "extraBights": "Extra bights shown",
+        "repeatScope": "This is a schematic of the added weave. For the hand movements and where to leave the working end open, see the tying guide.",
+        "repeatOrder": "{shown} of {total} extra bights · strand order: {order}",
+        "repeatDrawing": "Unrolled braid showing one full lengthening repeat"
       }
     },
     "zh-TW": {
@@ -265,7 +271,13 @@
         "diagramNote": "平面圖、3D 圖和步驟表都顯示所選階段的繩結。下方教學會示範如何在原有繩結中加入新的繩段。",
         "start": "從 {leads} 圈、{bights} 個反折點開始。可用圖示追蹤繩路，並依步驟表編出起始繩結。",
         "raised": "從 {previous} 開始，將工作端穿入既有繩結。這次擴編會增加 2 圈及 2 個反折點。",
-        "lengthened": "從 {previous} 開始，依原編法再完成一個循環。維持 {leads} 圈，並增加 {added} 個反折點。"
+        "lengthened": "從 {previous} 開始，依原編法再完成一個循環。維持 {leads} 圈，並增加 {added} 個反折點。",
+        "repeatTitle": "展開一個完整的編織循環",
+        "repeatHelp": "由左向右追蹤各色繩線。每個編號區塊增加一個反折點。完成全部區塊後，繩線回到起始排列。",
+        "extraBights": "顯示新增的反折點",
+        "repeatScope": "此圖呈現新增編織區段的結構。實際穿繩動作及工作端應留在哪裡，請參考編織教學。",
+        "repeatOrder": "顯示 {shown}／{total} 個新增反折點 · 繩線排列：{order}",
+        "repeatDrawing": "完整延長循環的展開編織圖"
       }
     }
   },

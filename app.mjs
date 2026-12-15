@@ -1027,6 +1027,58 @@ const knotLabel = ([leads, bights]) => `${leads}L × ${bights}B`;
 
 lengthening.forEach(({ leads, start }, i) => family.add(new Option(knotLabel([leads, start]), i)));
 
+const repeatPanel = document.querySelector('#weave-repeat');
+const repeatProgress = document.querySelector('#weave-progress');
+
+function drawRepeat(leads, shown) {
+  const target = document.querySelector('#weave-drawing');
+  target.replaceChildren();
+  const svg = svgElement('svg', {
+    viewBox: '0 0 640 140', role: 'img', 'aria-label': t('topics.repeatDrawing')
+  }, target);
+  const colors = ['#215ab0', '#b85c24', '#188065', '#7449a5', '#b82d54'];
+  const order = Array.from({ length: leads }, (_, index) => index + 1);
+  const block = 570 / leads;
+  const cell = block / (leads - 1);
+  const y = index => 36 + index * (80 / (leads - 1));
+  const label = (x, ordinate, value, parent = svg) => {
+    svgElement('text', { x, y: ordinate, 'text-anchor': 'middle' }, parent).textContent = value;
+  };
+  order.forEach((number, lane) => label(17, y(lane) + 4, number));
+  let displayedOrder = order.slice();
+  for (let bight = 0; bight < leads; bight++) {
+    const left = 35 + bight * block;
+    label(left + block / 2, 18, '+' + (bight + 1));
+    const group = svgElement('g', { opacity: bight < shown ? 1 : .19, fill: 'none' }, svg);
+    svgElement('line', { x1: left, x2: left, y1: 24, y2: 126, stroke: '#b9c3b7', 'stroke-dasharray': '3 3' }, svg);
+    for (let crossing = 0; crossing < leads - 1; crossing++) {
+      const start = left + crossing * cell;
+      const stroke = (lane, destination, outline = false) => {
+        svgElement('path', {
+          d: `M${start} ${y(lane)} C${start + cell / 2} ${y(lane)} ${start + cell / 2} ${y(destination)} ${start + cell} ${y(destination)}`,
+          stroke: outline ? '#fffdf5' : colors[order[lane] - 1], 'stroke-width': outline ? 8 : 4
+        }, group);
+      };
+      for (let lane = 0; lane < leads; lane++) {
+        if (lane !== crossing && lane !== crossing + 1) stroke(lane, lane);
+      }
+      const over = crossing + crossing % 2;
+      const under = crossing + (over === crossing ? 1 : 0);
+      stroke(under, over);
+      stroke(over, under, true);
+      stroke(over, under);
+      [order[crossing], order[crossing + 1]] = [order[crossing + 1], order[crossing]];
+    }
+    if (bight + 1 === shown) displayedOrder = order.slice();
+  }
+  order.forEach((number, lane) => label(623, y(lane) + 4, number));
+  document.querySelector('#weave-order').textContent = t('topics.repeatOrder', {
+    shown, total: leads, order: displayedOrder.join(' → ')
+  });
+}
+
+repeatProgress.addEventListener('input', () => drawRepeat(Number(repeatProgress.max), repeatProgress.valueAsNumber));
+
 function showTopic(refreshKnot = true) {
   const isRaising = topic === 'raising';
   const example = lengthening[Number(family.value)];
@@ -1036,6 +1088,12 @@ function showTopic(refreshKnot = true) {
   document.querySelector('#topic-title').textContent = t(`topics.${topic}`);
   document.querySelector('#topic-intro').textContent = t(isRaising ? 'topics.raisingIntro' : 'topics.lengtheningIntro');
   document.querySelector('#lengthening-family-control').hidden = isRaising;
+  repeatPanel.hidden = isRaising;
+  if (!isRaising) {
+    repeatProgress.max = leads;
+    if (refreshKnot) repeatProgress.value = leads;
+    drawRepeat(leads, repeatProgress.valueAsNumber);
+  }
   document.querySelector('#topic-guide').href = isRaising ? 'https://goldenknots.com/handout7x6.pdf' : example.guide;
   document.querySelector('#topic-stage-note').textContent = t(
     stage === 0 ? 'topics.start' : isRaising ? 'topics.raised' : 'topics.lengthened',

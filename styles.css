@@ -231,3 +231,9 @@ footer a { color: var(--muted); }
 .topic-lesson p:last-child { margin-bottom: 0; }
 .topic-lesson label { width: fit-content; margin-bottom: .65rem; }
 .topic-stages { margin-bottom: .65rem; }
+
+#weave-repeat { margin: .9rem 0; padding: .8rem 0; border-block: 1px solid var(--rule); }
+#weave-repeat h3 { margin: 0 0 .45rem; }
+#weave-drawing svg { display: block; width: 100%; max-width: 640px; background: #fffdf5; }
+#weave-drawing text { fill: var(--ink); font: 600 13px system-ui, sans-serif; }
+#weave-repeat input { width: min(55vw, 19rem); }

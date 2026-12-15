@@ -141,11 +141,13 @@
         "geometryGuide": "View the knot geometry reference",
         "raiseWalkthrough": "Follow the working end",
         "raiseReady": "Start with the loose 3L × 2B weave. The orange dot marks the free end.",
-        "raiseCrossing": "Pass {pass}, crossing {index} of {count}. Take the orange working end {crossing} the strand from pass {earlierPass}.",
+        "raiseCrossing": "Pass {pass}, crossing {index} of {count}. Take the working end {crossing} the strand from pass {earlierPass}.",
         "raiseFourthDone": "Fourth pass complete. Bring the working end around to begin the fifth pass.",
         "raiseDone": "Fifth pass complete. The working end is back at the start of the 5L × 4B knot.",
         "raiseProgress": "Raise · {step} of {total}",
-        "raiseAction": "Working end"
+        "raiseAction": "Working end",
+        "raiseTail": "Start tail",
+        "raiseEnd": "Working end"
       }
     },
     "zh-TW": {
@@ -291,7 +293,9 @@
         "raiseFourthDone": "第四圈完成。將工作端繞過來，開始編第五圈。",
         "raiseDone": "第五圈完成。工作端回到 5 圈 4 個反折點繩結的起點。",
         "raiseProgress": "增寬 · 第 {step} 步，共 {total} 步",
-        "raiseAction": "工作端"
+        "raiseAction": "工作端",
+        "raiseTail": "起始端",
+        "raiseEnd": "工作端"
       }
     }
   },

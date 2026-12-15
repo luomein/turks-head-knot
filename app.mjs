@@ -1,4 +1,4 @@
-import { firstRaise, generateKnot, validate } from './knot.mjs?v=raising-labels-1';
+import { firstRaise, generateKnot, validate } from './knot.mjs?v=raise-tail-label-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -251,11 +251,11 @@ function renderRaiseDiagram(raise) {
       svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': width + 2 }, svg);
       svgElement('path', { d: path, fill: 'none', stroke: segment.color, 'stroke-width': width }, svg);
     }
-    for (const turn of raise.turns) {
-      if (turn.tick > frame.end) break;
+    const laidTurns = raise.turns.filter(turn => turn.tick <= frame.end);
+    for (const turn of [{ tick: raise.start, label: t('topics.raiseTail') }, ...laidTurns]) {
       const p = point(turn.tick);
       const radius = turn.inner ? 51 : 261;
-      const x = radius * Math.sin(p.angle);
+      const x = Math.max(-241, Math.min(241, radius * Math.sin(p.angle)));
       const y = -radius * Math.cos(p.angle);
       svgElement('line', { x1: p.x, y1: p.y, x2: x, y2: y, stroke: '#8a968e' }, svg);
       svgElement('text', { x, y, 'font-size': 17, 'paint-order': 'stroke', stroke: '#fffdf7', 'stroke-width': 5 }, svg)
@@ -543,7 +543,8 @@ function createKnotPreview() {
     context.textBaseline = 'middle';
     context.lineJoin = 'round';
     const turns = frame
-      ? raise.turns.filter(turn => turn.tick <= frame.end).map(turn => ({
+      ? [{ tick: raise.start, label: t('topics.raiseTail') },
+        ...raise.turns.filter(turn => turn.tick <= frame.end)].map(turn => ({
         ...turn, point: raise.point(turn.tick, frame.end)
       }))
       : runs.slice(0, step + 1).map((run, index) => ({
@@ -1039,7 +1040,13 @@ function render(knot, direction, refreshPreview = true) {
         swatch.className = 'swatch';
         swatch.style.backgroundColor = segment.color;
         swatch.setAttribute('aria-hidden', 'true');
-        section.append(swatch, `${segment.label} → ${segment.to}`);
+        const tail = t('topics.raiseTail');
+        const from = segment.label ?? tail;
+        const end = segment.end === frame.end && frame.end < raise.frames.at(-1).end &&
+          !raise.turns.some(turn => turn.tick === frame.end)
+          ? t('topics.raiseEnd')
+          : segment.to ?? tail;
+        section.append(swatch, `${from} → ${end}`);
         action.append(section);
       }
       button.setAttribute('aria-label', `${index}. ${raiseInstruction(frame)}`);

@@ -103,9 +103,9 @@ export function firstRaise(direction) {
     };
   }
   const sections = knot.runs.map(run => ({
-    ...run, start: Math.max(4, run.start)
+    ...run, start: Math.max(4, run.start), label: run.start === 0 ? null : run.label
   }));
-  sections.push({ ...knot.runs[0], start: 40, end: 44 });
+  sections.push({ ...knot.runs[0], start: 40, end: 44, to: null });
   const turns = knot.runs.map(({ start, label }) => ({
     tick: start || knot.ticks, label, inner: label.startsWith('A')
   })).sort((a, b) => a.tick - b.tick);
@@ -124,5 +124,5 @@ export function firstRaise(direction) {
     });
   }
 
-  return { frames, point, flatPoint: knot.point, visits, segments, turns };
+  return { frames, point, flatPoint: knot.point, visits, segments, turns, start: 4 };
 }

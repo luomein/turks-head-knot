@@ -1386,9 +1386,8 @@ raisingChoice.addEventListener('change', () => showTopic());
 lengthening.forEach(({ leads, start }, i) => family.add(new Option(knotLabel([leads, start]), i)));
 
 const repeatPanel = document.querySelector('#weave-repeat');
-const repeatProgress = document.querySelector('#weave-progress');
 
-function drawRepeat(leads, shown) {
+function drawRepeat(leads) {
   const target = document.querySelector('#weave-drawing');
   target.replaceChildren();
   const svg = svgElement('svg', {
@@ -1403,11 +1402,9 @@ function drawRepeat(leads, shown) {
     svgElement('text', { x, y: ordinate, 'text-anchor': 'middle' }, parent).textContent = value;
   };
   order.forEach((number, lane) => label(17, y(lane) + 4, number));
-  let displayedOrder = order.slice();
   for (let bight = 0; bight < leads; bight++) {
     const left = 35 + bight * block;
-    label(left + block / 2, 18, '+' + (bight + 1));
-    const group = svgElement('g', { opacity: bight < shown ? 1 : .19, fill: 'none' }, svg);
+    const group = svgElement('g', { fill: 'none' }, svg);
     svgElement('line', { x1: left, x2: left, y1: 24, y2: 126, stroke: '#b9c3b7', 'stroke-dasharray': '3 3' }, svg);
     for (let crossing = 0; crossing < leads - 1; crossing++) {
       const start = left + crossing * cell;
@@ -1427,15 +1424,9 @@ function drawRepeat(leads, shown) {
       stroke(over, under);
       [order[crossing], order[crossing + 1]] = [order[crossing + 1], order[crossing]];
     }
-    if (bight + 1 === shown) displayedOrder = order.slice();
   }
   order.forEach((number, lane) => label(623, y(lane) + 4, number));
-  document.querySelector('#weave-order').textContent = t('topics.repeatOrder', {
-    shown, total: leads, order: displayedOrder.join(' → ')
-  });
 }
-
-repeatProgress.addEventListener('input', () => drawRepeat(Number(repeatProgress.max), repeatProgress.valueAsNumber));
 
 function showTopic(refreshKnot = true) {
   const isRaising = topic === 'raising';
@@ -1456,11 +1447,7 @@ function showTopic(refreshKnot = true) {
   document.querySelector('#topic-guide').textContent = t(
     !isRaising && leads === 4 ? 'topics.geometryGuide' : 'topics.guide'
   );
-  if (!isRaising) {
-    repeatProgress.max = leads;
-    if (refreshKnot) repeatProgress.value = leads;
-    drawRepeat(leads, repeatProgress.valueAsNumber);
-  }
+  if (!isRaising) drawRepeat(leads);
   document.querySelector('#topic-guide').href = isRaising
     ? Number(raisingChoice.value) === 4 ? 'https://www.youtube.com/watch?v=Q1mcKhZqdTE&t=174s' : 'https://goldenknots.com/handout7x6.pdf'
     : example.guide;

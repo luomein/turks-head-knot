@@ -262,7 +262,6 @@ footer a { color: var(--muted); }
 #weave-repeat h3 { margin: 0 0 .45rem; }
 #weave-drawing svg { display: block; width: 100%; max-width: 640px; background: #fffdf5; }
 #weave-drawing text { fill: var(--ink); font: 600 13px system-ui, sans-serif; }
-#weave-repeat input { width: min(55vw, 19rem); }
 
 #topic-stages[hidden], #knots-crossing-key[hidden] { display: none; }
 #raise-controls { padding: .75rem 1rem 0; }

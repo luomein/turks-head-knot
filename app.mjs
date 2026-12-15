@@ -1,4 +1,4 @@
-import { generateRaise, generateKnot, validate } from './knot.mjs?v=raising-transitions-1';
+import { generateLengthening, generateRaise, generateKnot, validate } from './knot.mjs?v=lengthening-views-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -211,7 +211,14 @@ function renderDiagram(knot, container = diagram) {
 
 const workingTip = '#c35117';
 
-function raiseInstruction(frame) {
+function walkthroughInstruction(walkthrough, frame) {
+  if (walkthrough.laidThrough) {
+    return t(`topics.lengthen_${frame.kind}`, {
+      bights: walkthrough.starter, pass: frame.pass,
+      section: frame.earlier ? `${frame.earlier.label} → ${frame.earlier.to}` : '',
+      crossing: frame.crossing ? t(frame.crossing.over ? 'instructions.over' : 'instructions.under') : ''
+    });
+  }
   const crossing = frame.crossing;
   const key = { crossing: 'raiseCrossing', starter: 'raiseReady', pass: 'raisePassDone', finished: 'raiseDone' }[frame.kind];
   const { starter, target } = raiseSizes(frame.starterLeads);
@@ -222,28 +229,35 @@ function raiseInstruction(frame) {
   });
 }
 
-function renderRaiseDiagram(raise) {
-  const point = raise.flatPoint;
+function walkthroughTurns(raise, step) {
+  if (raise.laidThrough) return raise.turns.filter(turn => raise.laidThrough(turn.tick, step));
+  const tail = { tick: raise.start, label: t('topics.raiseTail') };
+  return [tail, ...raise.turns.filter(turn => turn.tick <= raise.frames[step].end)];
+}
+
+function renderWalkthroughDiagram(raise) {
   const svg = svgElement('svg', {
     viewBox: '-282 -282 564 564', role: 'img'
   }, diagram);
   const gaps = raise.visits.filter(visit => !visit.over).map(visit => {
-    const a = tangent(point, visit.tick);
-    const b = tangent(point, visit.partner);
+    const a = tangent(raise.flatPoint, visit.tick);
+    const b = tangent(raise.flatPoint, visit.partner);
     const speed = Math.abs(a.x * b.y - a.y * b.x) / Math.hypot(b.x, b.y);
     return { ...visit, size: Math.min(.36, 7 / speed) };
   }).sort((a, b) => a.tick - b.tick);
 
   return step => {
     const frame = raise.frames[step];
-    svg.setAttribute('aria-label', raiseInstruction(frame));
+    const point = tick => raise.flatPoint(tick, step);
+    const laid = tick => raise.laidThrough ? raise.laidThrough(tick, step) : tick < frame.end;
+    svg.setAttribute('aria-label', walkthroughInstruction(raise, frame));
     svg.replaceChildren();
     for (const segment of raise.segments(step)) {
       let start = segment.start;
       let path = '';
       for (const gap of gaps) {
         if (gap.tick - gap.size >= segment.end || gap.tick + gap.size <= segment.start ||
-            gap.tick >= frame.end || gap.partner >= frame.end) continue;
+            !laid(gap.tick) || !laid(gap.partner)) continue;
         const gapStart = Math.min(segment.end, gap.tick - gap.size);
         if (gapStart > start) path += arc(point, start, gapStart, 12);
         start = Math.max(start, gap.tick + gap.size);
@@ -255,8 +269,7 @@ function renderRaiseDiagram(raise) {
       svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': width + 2 }, group);
       svgElement('path', { d: path, fill: 'none', stroke: segment.color, 'stroke-width': width }, group);
     }
-    const laidTurns = raise.turns.filter(turn => turn.tick <= frame.end);
-    for (const turn of [{ tick: raise.start, label: t('topics.raiseTail') }, ...laidTurns]) {
+    for (const turn of walkthroughTurns(raise, step)) {
       const p = point(turn.tick);
       const radius = turn.inner ? 51 : 261;
       const x = Math.max(-241, Math.min(241, radius * Math.sin(p.angle)));
@@ -265,8 +278,10 @@ function renderRaiseDiagram(raise) {
       svgElement('text', { x, y, 'font-size': 17, 'paint-order': 'stroke', stroke: '#fffdf7', 'stroke-width': 5 }, svg)
         .textContent = turn.label;
     }
-    const tip = point(frame.end);
-    svgElement('circle', { cx: tip.x, cy: tip.y, r: 5, fill: workingTip, stroke: '#fffdf7', 'stroke-width': 2 }, svg);
+    if (frame.end !== null) {
+      const tip = point(frame.end);
+      svgElement('circle', { cx: tip.x, cy: tip.y, r: 5, fill: workingTip, stroke: '#fffdf7', 'stroke-width': 2 }, svg);
+    }
     if (frame.crossing) {
       const p = point(frame.crossing.tick);
       const label = svgElement('text', {
@@ -474,7 +489,7 @@ function createKnotPreview() {
     const paths = segments ? segments.map(({ start, end }) => {
       const samples = Math.ceil((end - start) * 24);
       return Array.from({ length: samples + 1 }, (_, i) =>
-        raise.point(start + (end - start) * i / samples, frame.end));
+        raise.point(start + (end - start) * i / samples, frame.end, step));
     }) : strands.slice(0, step);
     paths.forEach((strand, run) => {
       if (!strand.length) return;
@@ -510,8 +525,8 @@ function createKnotPreview() {
       context.stroke();
     }
     drawTurnLabels(width, frame);
-    if (frame) {
-      const tip = projectCord(raise.point(frame.end, frame.end));
+    if (frame && frame.end !== null) {
+      const tip = projectCord(raise.point(frame.end, frame.end, step));
       if (tip.depth >= surfaceDepth(ray(tip.x, tip.y))) {
         context.beginPath();
         context.arc(tip.x, tip.y, 3, 0, tau);
@@ -523,7 +538,7 @@ function createKnotPreview() {
       }
     }
     if (frame?.crossing) {
-      const p = projectCord(raise.point(frame.crossing.tick, frame.end));
+      const p = projectCord(raise.point(frame.crossing.tick, frame.end, step));
       if (p.depth >= surfaceDepth(ray(p.x, p.y))) {
         context.font = '700 15px system-ui, sans-serif';
         context.textAlign = 'center';
@@ -546,9 +561,8 @@ function createKnotPreview() {
     context.textBaseline = 'middle';
     context.lineJoin = 'round';
     const turns = frame
-      ? [{ tick: raise.start, label: t('topics.raiseTail') },
-        ...raise.turns.filter(turn => turn.tick <= frame.end)].map(turn => ({
-        ...turn, point: raise.point(turn.tick, frame.end)
+      ? walkthroughTurns(raise, step).map(turn => ({
+        ...turn, point: raise.point(turn.tick, frame.end, step)
       }))
       : runs.slice(0, step + 1).map((run, index) => ({
         label: run.label, inner: index % 2 === 0,
@@ -697,10 +711,10 @@ function createKnotPreview() {
     previous.disabled = value === 0;
     next.disabled = value === stepCount();
     if (raise) {
-      raiseNote.textContent = raiseInstruction(raise.frames[step]);
+      raiseNote.textContent = walkthroughInstruction(raise, raise.frames[step]);
       updateFlatStep(value);
       updateInstructionStep(value);
-      status.value = t('topics.raiseProgress', { step: value, total: stepCount() });
+      status.value = t(raise.laidThrough ? 'topics.lengthenProgress' : 'topics.raiseProgress', { step: value, total: stepCount() });
       slider.setAttribute('aria-valuetext', `${status.value}. ${raiseNote.textContent}`);
       draw();
       return;
@@ -748,7 +762,7 @@ function createKnotPreview() {
 
   function faceRaise(value) {
     const frame = raise.frames[value];
-    const point = raise.point(frame.crossing?.tick ?? frame.end, frame.end);
+    const point = raise.point(frame.crossing?.tick ?? frame.end ?? currentKnot.leads, frame.end, value);
     yaw = wrapped(point.angle);
     pitch = surface.value === 'torus' ? point.level * meridianSpan * verticalSign() : .22;
     pitch = Math.max(-1.25, Math.min(1.25, pitch));
@@ -1020,12 +1034,13 @@ function updateInstructionStep(index) {
 function render(knot, direction, refreshPreview = true) {
   diagram.replaceChildren();
   table.replaceChildren();
-  const raise = topic === 'raising' ? generateRaise(knot.leads - 2, direction) : null;
+  const raise = topic === 'raising' ? generateRaise(knot.leads - 2, direction)
+    : topic === 'lengthening' ? generateLengthening(knot) : null;
   document.querySelector('#knots-crossing-key').hidden = Boolean(raise);
   document.querySelector('#regular-tying-help').hidden = Boolean(raise);
   document.querySelector('#crossings-heading').textContent = t(raise ? 'topics.raiseAction' : 'instructions.crossings');
   if (raise) {
-    updateFlatStep = renderRaiseDiagram(raise);
+    updateFlatStep = renderWalkthroughDiagram(raise);
     raise.frames.forEach((frame, index) => {
       const row = table.insertRow();
       const button = document.createElement('button');
@@ -1035,8 +1050,10 @@ function render(knot, direction, refreshPreview = true) {
       button.addEventListener('click', () => preview.jump(index));
       row.insertCell().append(button);
       const action = row.insertCell();
-      action.textContent = raiseInstruction(frame);
-      for (const segment of raise.segments(index).filter(segment => index === 0 || segment.working)) {
+      action.textContent = walkthroughInstruction(raise, frame);
+      const activeSegments = raise.segments(index).filter(segment => segment.working || (index === 0 && !raise.laidThrough));
+      const uniqueSections = new Map(activeSegments.map(segment => [segment.label, segment]));
+      for (const segment of uniqueSections.values()) {
         const section = document.createElement('span');
         section.className = 'raise-section';
         const swatch = document.createElement('span');
@@ -1045,14 +1062,14 @@ function render(knot, direction, refreshPreview = true) {
         swatch.setAttribute('aria-hidden', 'true');
         const tail = t('topics.raiseTail');
         const from = segment.label ?? tail;
-        const end = segment.end === frame.end && frame.end < raise.frames.at(-1).end &&
+        const end = !raise.laidThrough && segment.end === frame.end && frame.end < raise.frames.at(-1).end &&
           !raise.turns.some(turn => turn.tick === frame.end)
           ? t('topics.raiseEnd')
           : segment.to ?? tail;
         section.append(swatch, `${from} → ${end}`);
         action.append(section);
       }
-      button.setAttribute('aria-label', `${index}. ${raiseInstruction(frame)}`);
+      button.setAttribute('aria-label', `${index}. ${walkthroughInstruction(raise, frame)}`);
     });
     if (refreshPreview) preview.load(knot, raise);
     else preview.localize();
@@ -1287,9 +1304,9 @@ function showTopic(refreshKnot = true) {
   const isRaising = topic === 'raising';
   const example = lengthening[Number(family.value)];
   const { starter, target } = raiseSizes(Number(raisingChoice.value));
-  const sequence = isRaising ? [target] : [0, 1, 2].map(repeat => [example.leads, example.start + repeat * example.leads]);
+  const sequence = isRaising ? [target] : [1, 2].map(repeat => [example.leads, example.start + repeat * example.leads]);
   const [leads, bights] = sequence[stage];
-  const previous = stage ? knotLabel(sequence[stage - 1]) : '';
+  const previous = isRaising ? '' : knotLabel([leads, bights - leads]);
   document.querySelector('#topic-title').textContent = t(`topics.${topic}`);
   document.querySelector('#topic-intro').textContent = t(isRaising ? 'topics.raisingIntro' : 'topics.lengtheningIntro', {
     starter: knotLabel(starter), target: knotLabel(target)
@@ -1299,7 +1316,6 @@ function showTopic(refreshKnot = true) {
   repeatPanel.hidden = isRaising;
   stages.hidden = isRaising;
   document.querySelector('#topic-stage-note').hidden = isRaising;
-  document.querySelector('#topic-diagram-note').hidden = isRaising;
   document.querySelector('#topic-guide').textContent = t(
     !isRaising && leads === 4 ? 'topics.geometryGuide' : 'topics.guide'
   );
@@ -1313,13 +1329,13 @@ function showTopic(refreshKnot = true) {
     : example.guide;
   if (!isRaising) {
     document.querySelector('#topic-stage-note').textContent = t(
-      stage === 0 ? 'topics.start' : 'topics.lengthened', { leads, bights, previous, added: leads }
+      'topics.lengthened', { leads, bights, previous, added: leads }
     );
   }
   stages.replaceChildren(...(isRaising ? [] : sequence).map((pair, index) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = knotLabel(pair);
+    button.textContent = `${knotLabel([pair[0], pair[1] - pair[0]])} → ${knotLabel(pair)}`;
     button.setAttribute('aria-pressed', String(index === stage));
     button.addEventListener('click', () => {
       stage = index;
@@ -1354,7 +1370,7 @@ function navigateTopic() {
   topicsToggle.toggleAttribute('data-topic-active', !basic);
   if (basic) generate();
   else {
-    if (topic === 'raising') resultTabs.show3D();
+    resultTabs.show3D();
     showTopic();
   }
 }

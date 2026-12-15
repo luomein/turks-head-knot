@@ -131,7 +131,7 @@
         "lengtheningIntro": "Keep the lead count fixed. Each full repeat adds as many bights as there are leads, including 4 bights for a 4-lead weave. Start with coprime lead and bight counts for a single cord.",
         "diagramNote": "The diagrams and tying table show the selected knot. The linked guide shows how to work the added passes into the previous weave.",
         "start": "Start with {leads} leads and {bights} bights. Use the diagrams to trace the cord and the tying table to build the starter.",
-        "lengthened": "From {previous}, work one more complete repeat of the same plait. The band keeps {leads} leads and gains {added} bights.",
+        "lengthened": "Add one repeat to {previous}. The diagrams open a gap for the added weave and follow the working end through each wrap. The turn labels use the finished knot’s numbering.",
         "repeatTitle": "One complete repeat, unrolled",
         "repeatHelp": "Follow the colors from left to right. Each numbered block contributes one bight. After all the blocks, the strands return to their starting order.",
         "extraBights": "Extra bights shown",
@@ -148,7 +148,12 @@
         "raiseTail": "Start tail",
         "raiseEnd": "Working end",
         "raisePassDone": "Pass {pass} complete. Bring the working end around to begin pass {nextPass}.",
-        "raiseChoice": "Raising sequence"
+        "raiseChoice": "Raising sequence",
+        "lengthen_starter": "Start with the {bights}-bight weave. Step forward to open space for the repeat.",
+        "lengthen_crossing": "Wrap {pass}. Take the working end {crossing} the cord in {section}.",
+        "lengthen_pass": "Wrap {pass} complete. Follow the existing cord around to the next entry into the gap.",
+        "lengthen_finished": "The repeat is complete. The working end has crossed the gap on every wrap.",
+        "lengthenProgress": "Lengthen · {step} of {total}"
       }
     },
     "zh-TW": {
@@ -280,7 +285,7 @@
         "lengtheningIntro": "維持圈數，每完成一個循環，就增加與圈數相同的反折點。4 圈每次增加 4 個反折點。若要用一股繩編結，起始的圈數和反折點數須互質。",
         "diagramNote": "平面圖、3D 圖和步驟表都顯示所選階段的繩結。下方教學會示範如何在原有繩結中加入新的繩段。",
         "start": "從 {leads} 圈、{bights} 個反折點開始。可用圖示追蹤繩路，並依步驟表編出起始繩結。",
-        "lengthened": "從 {previous} 開始，依原編法再完成一個循環。維持 {leads} 圈，並增加 {added} 個反折點。",
+        "lengthened": "從 {previous} 加入一個循環。圖中留出新增編織區，逐圈追蹤工作端。反折點依完成後的繩結編號。",
         "repeatTitle": "展開一個完整的編織循環",
         "repeatHelp": "由左向右追蹤各色繩線。每個編號區塊增加一個反折點。完成全部區塊後，繩線回到起始排列。",
         "extraBights": "顯示新增的反折點",
@@ -297,7 +302,12 @@
         "raiseTail": "起始端",
         "raiseEnd": "工作端",
         "raisePassDone": "第 {pass} 圈完成。將工作端繞過來，開始編第 {nextPass} 圈。",
-        "raiseChoice": "增寬方式"
+        "raiseChoice": "增寬方式",
+        "lengthen_starter": "從 {bights} 個反折點的起始結開始。按下一步，展開新增編織區。",
+        "lengthen_crossing": "第 {pass} 圈。工作端在 {section} 繩段「{crossing}」。",
+        "lengthen_pass": "第 {pass} 圈完成。沿既有繩段繞到下一個新增編織區入口。",
+        "lengthen_finished": "循環完成。工作端已在每一圈穿過新增編織區。",
+        "lengthenProgress": "延長 · 第 {step} 步，共 {total} 步"
       }
     }
   },

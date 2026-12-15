@@ -130,3 +130,80 @@ export function generateRaise(starterLeads, direction) {
 
   return { frames, point, flatPoint: knot.point, visits, segments, turns, start };
 }
+
+// Inserting a full repeat adds 2*leads angular ticks. The two sides
+// of the insertion have matching radial levels on every wrap.
+export function generateLengthening(knot) {
+  const { leads, bights, ticks, runs, visits } = knot;
+  const wrap = 2 * bights;
+  const width = 2 * leads;
+  const sections = Array.from({ length: leads }, (_, i) => ({
+    start: i * wrap + .5, end: i * wrap + .5 + width
+  }));
+  const frames = [{ kind: 'starter', end: null }];
+  sections.forEach(({ start, end }, i) => {
+    const pass = i + 1;
+    const crossings = visits.filter(visit =>
+      visit.tick > start && visit.tick < end && visit.partner < start
+    );
+    crossings.forEach(crossing => {
+      const earlier = runs[Math.floor(crossing.partner / leads)];
+      frames.push({ kind: 'crossing', pass, crossing, earlier, end: crossing.tick + .4 });
+    });
+    frames.push({ kind: pass === leads ? 'finished' : 'pass', pass, end });
+  });
+
+  function laidThrough(tick, step) {
+    const index = Math.floor(tick / wrap);
+    const section = sections[index];
+    const frame = frames[step];
+    if (!section || tick <= section.start || tick >= section.end) return true;
+    return index + 1 < frame.pass || (index + 1 === frame.pass && tick <= frame.end);
+  }
+
+  function segments(step) {
+    const frame = frames[step];
+    const previous = frames[step - 1];
+    const bounds = new Set([0, ticks, ...runs.map(run => run.start)]);
+    for (const section of sections) {
+      bounds.add(section.start);
+      bounds.add(section.end);
+    }
+    if (frame.end !== null) bounds.add(frame.end);
+    if (previous?.end != null) bounds.add(previous.end);
+    const ordered = [...bounds].sort((a, b) => a - b);
+    return ordered.slice(0, -1).flatMap((start, i) => {
+      const end = ordered[i + 1];
+      const middle = (start + end) / 2;
+      if (!laidThrough(middle, step)) return [];
+      const run = runs[Math.floor(middle / leads)];
+      return [{ ...run, start, end, working: step > 0 && !laidThrough(middle, step - 1) }];
+    });
+  }
+
+  const overVisits = visits.filter(visit => visit.over);
+  function flatPoint(tick, step) {
+    const p = knot.point(tick);
+    if (step !== 0) return p;
+    const slot = (tick % wrap + wrap) % wrap;
+    const compressed = slot > width + .5 ? slot - width : Math.min(slot, .5);
+    const angle = (knot.direction === 'clockwise' ? 1 : -1) * 2 * Math.PI * compressed / (wrap - width);
+    const radius = Math.hypot(p.x, p.y);
+    return { x: radius * Math.sin(angle), y: -radius * Math.cos(angle), angle };
+  }
+
+  function point(tick, _end, step) {
+    const crossing = overVisits.find(v => Math.abs(v.tick - tick) < .88 &&
+      laidThrough(v.tick, step) && laidThrough(v.partner, step));
+    const blend = crossing ? 1 - Math.abs(tick - crossing.tick) / .88 : 0;
+    return {
+      angle: Math.PI - flatPoint(tick, step).angle,
+      level: -.5 * Math.cos(Math.PI * tick / leads),
+      liftWeight: blend ** 3 * (10 - 15 * blend + 6 * blend ** 2),
+      liftAtStep: 0
+    };
+  }
+
+  const turns = runs.map(({ start: tick, label }) => ({ tick, label, inner: label.startsWith('A') }));
+  return { frames, point, flatPoint, visits, turns, segments, laidThrough, starter: bights - leads };
+}

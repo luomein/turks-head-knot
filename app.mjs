@@ -1193,7 +1193,13 @@ const stages = document.querySelector('#topic-stages');
 const family = document.querySelector('#lengthening-family');
 const topicLinks = document.querySelectorAll('.topic-nav a');
 const topicsMenu = document.querySelector('#topics-menu');
-const topicsSummary = topicsMenu.querySelector('summary');
+const topicsToggle = document.querySelector('#topics-toggle');
+const topicsLinks = document.querySelector('#topics-links');
+
+function setTopicsOpen(open) {
+  topicsLinks.hidden = !open;
+  topicsToggle.setAttribute('aria-expanded', String(open));
+}
 const lengthening = [
   { leads: 3, start: 4, guide: 'https://howtotiethings.com/knots/under-plait-lengthening-turks-head/' },
   { leads: 4, start: 3, guide: 'https://www.mi.sanu.ac.rs/vismath/pennock1/index.html' },
@@ -1321,8 +1327,8 @@ function navigateTopic() {
     if (link.hash === '#' + topic) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  topicsMenu.open = false;
-  topicsSummary.toggleAttribute('data-topic-active', !basic);
+  setTopicsOpen(false);
+  topicsToggle.toggleAttribute('data-topic-active', !basic);
   if (basic) generate();
   else {
     if (topic === 'raising') resultTabs.show3D();
@@ -1334,19 +1340,23 @@ family.addEventListener('change', () => {
   stage = 0;
   showTopic();
 });
-for (const link of topicsMenu.querySelectorAll('a')) {
-  link.addEventListener('click', () => {
-    topicsMenu.open = false;
-    topicsSummary.focus({ preventScroll: true });
-  });
-}
+topicsToggle.addEventListener('click', () => setTopicsOpen(topicsLinks.hidden));
+topicsLinks.addEventListener('click', event => {
+  if (!event.target.closest('a')) return;
+  setTopicsOpen(false);
+  topicsToggle.focus({ preventScroll: true });
+});
 document.addEventListener('pointerdown', event => {
-  if (topicsMenu.open && !topicsMenu.contains(event.target)) topicsMenu.open = false;
+  if (!topicsLinks.hidden && !topicsMenu.contains(event.target)) setTopicsOpen(false);
+});
+topicsMenu.addEventListener('focusout', event => {
+  if (event.relatedTarget && !topicsMenu.contains(event.relatedTarget)) setTopicsOpen(false);
 });
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !topicsMenu.open) return;
-  topicsMenu.open = false;
-  if (topicsMenu.contains(document.activeElement)) topicsSummary.focus();
+  if (event.key !== 'Escape' || topicsLinks.hidden) return;
+  const focusInside = topicsMenu.contains(document.activeElement);
+  setTopicsOpen(false);
+  if (focusInside) topicsToggle.focus();
 });
 window.addEventListener('hashchange', navigateTopic);
 

@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=starter-route-1';
+import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=starter-step2-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -220,10 +220,16 @@ function handLengthening(knot) {
   const offset = knot.ticks + 2;
   const moves = underPlaitMoves();
   const last = trace.frames.length - 1;
+  // The two projected intersections of the tucked B1 loop with the
+  // returning leg of B7. Both B1 legs pass beneath that leg.
+  const underpasses = [[2.688, 9.428], [3.164, 9.392]].map(([tick, partner]) => ({
+    tick: offset + tick, partner: offset + partner, over: false, stepOnly: 2
+  }));
   const frames = [
     { end: offset + starter.end, kind: 'plaitStarter', tip: true },
     { end: offset + starter.end, kind: 'plaitSetup', tip: true, focus: offset + 1.45 },
-    ...moves.map((move, i) => ({ kind: 'plaitMove', plait: i + 1, move })),
+    { end: offset + starter.end, kind: 'plaitTuckB1', tip: true, crossing: underpasses[0] },
+    ...moves.slice(1).map((move, i) => ({ kind: 'plaitMove', plait: i + 2, move })),
     { kind: 'plaitFree', plait: moves.length },
     { ...trace.frames[last], kind: 'plaitResult' }
   ];
@@ -236,17 +242,33 @@ function handLengthening(knot) {
     const phase = (tick - from) / (to - from);
     return Math.sin(phase * (to === starter.end ? Math.PI / 2 : Math.PI)) ** 2;
   }, 0);
-  const setupSegments = starter.segments.flatMap(segment => {
-    const cuts = holds.flatMap(({ from, to }) => [from, to])
+  const tucked = tick => Math.abs(tick - 3) < .75 ? Math.cos((tick - 3) / .75 * Math.PI / 2) ** 2 : 0;
+  const tuckRange = [{ from: 2.25, to: 3.75 }];
+  function starterProjection(tick, step) {
+    const point = starter.flatPoint(tick);
+    const tuck = step === 2 ? tucked(tick) : 0;
+    const scale = step === 1 || step === 2
+      ? 1 + (step === 2 && tuck > 0 ? 0 : pull(tick) * .10)
+      : 1;
+    const sign = knot.direction === 'clockwise' ? 1 : -1;
+    const angle = point.angle - sign * Math.PI / 2 * tuck;
+    const radius = Math.hypot(point.x, point.y) * scale;
+    return { x: radius * Math.sin(angle), y: -radius * Math.cos(angle), angle, radius };
+  }
+  const splitAtHolds = ranges => starter.segments.flatMap(segment => {
+    const cuts = ranges.flatMap(({ from, to }) => [from, to])
       .filter(tick => tick > segment.start && tick < segment.end).sort((a, b) => a - b);
     const edges = [segment.start, ...cuts, segment.end];
     return edges.slice(0, -1).map((start, i) => ({
-      ...segment, start, end: edges[i + 1], working: pull((start + edges[i + 1]) / 2) > 0
+      ...segment, start, end: edges[i + 1],
+      working: ranges.some(({ from, to }) => (start + edges[i + 1]) / 2 > from && (start + edges[i + 1]) / 2 < to)
     }));
   });
+  const setupSegments = splitAtHolds(holds);
+  const tuckedSegments = splitAtHolds(tuckRange);
   return {
     ...trace, frames, moves,
-    visits: [...trace.visits, ...starter.visits.map(visit => ({
+    visits: [...trace.visits, ...underpasses, ...starter.visits.map(visit => ({
       ...visit, tick: visit.tick + offset, partner: visit.partner + offset
     }))],
     turns: [...trace.turns, ...starter.turns.map(turn => ({ ...turn, tick: turn.tick + offset }))],
@@ -255,22 +277,22 @@ function handLengthening(knot) {
       if (finished(step)) return trace.point(tick, end, last);
       const local = tick - offset;
       const point = starter.point(local);
-      if (step === 1) {
-        const slack = pull(local);
-        point.surfaceOffset = slack * 7;
-        point.level += slack * Math.sign(point.level) * .11;
+      if (step === 1 || step === 2) {
+        const projection = starterProjection(local, step);
+        const tuck = step === 2 ? tucked(local) : 0;
+        point.angle = Math.PI - projection.angle;
+        point.level = (projection.radius - 156) / 162;
+        const depth = step === 2 ? Math.max(0, 1 - Math.abs(local - 9.41) / .29) : 0;
+        point.surfaceOffset = tuck > 0 ? 0 : pull(local) * 7 + depth * 13;
       }
       return point;
     },
     flatPoint(tick, step) {
       if (tick < offset) return trace.flatPoint(tick, last);
-      const local = tick - offset;
-      const point = starter.flatPoint(local);
-      const scale = step === 1 ? 1 + pull(local) * .10 : 1;
-      return { ...point, x: point.x * scale, y: point.y * scale };
+      return starterProjection(tick - offset, step);
     },
     segments: step => finished(step) ? trace.segments(last).map(segment => ({ ...segment, working: false }))
-      : (step === 1 ? setupSegments : starter.segments).map(segment => ({
+      : (step === 2 ? tuckedSegments : step === 1 ? setupSegments : starter.segments).map(segment => ({
         ...segment, start: offset + segment.start, end: offset + segment.end
       }))
   };
@@ -312,8 +334,9 @@ function renderWalkthroughDiagram(raise) {
     viewBox: '-282 -282 564 564', role: 'img'
   }, diagram);
   const gaps = raise.visits.filter(visit => !visit.over).map(visit => {
-    const a = tangent(raise.flatPoint, visit.tick);
-    const b = tangent(raise.flatPoint, visit.partner);
+    const point = tick => raise.flatPoint(tick, visit.stepOnly);
+    const a = tangent(point, visit.tick);
+    const b = tangent(point, visit.partner);
     const speed = Math.abs(a.x * b.y - a.y * b.x) / Math.hypot(b.x, b.y);
     return { ...visit, size: Math.min(.36, 7 / speed) };
   }).sort((a, b) => a.tick - b.tick);
@@ -328,7 +351,7 @@ function renderWalkthroughDiagram(raise) {
       let start = segment.start;
       let path = '';
       for (const gap of gaps) {
-        if (gap.tick - gap.size >= segment.end || gap.tick + gap.size <= segment.start ||
+        if ((gap.stepOnly != null && gap.stepOnly !== step) || gap.tick - gap.size >= segment.end || gap.tick + gap.size <= segment.start ||
             !laid(gap.tick) || !laid(gap.partner)) continue;
         const gapStart = Math.min(segment.end, gap.tick - gap.size);
         if (gapStart > start) path += arc(point, start, gapStart, 12);

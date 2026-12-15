@@ -165,7 +165,8 @@
         "plaitEnd": "Working end",
         "plaitLeft": "left",
         "plaitRight": "right",
-        "plaitToStarter": "Continues into the starter"
+        "plaitToStarter": "Continues into the starter",
+        "plaitTuckB1": "Bring the B1 fold under the returning leg of B7. Follow the highlighted B1 cord through the tuck. B7 stays connected to A5, and the working end stays at A4."
       }
     },
     "zh-TW": {
@@ -331,7 +332,8 @@
         "plaitEnd": "工作端",
         "plaitLeft": "左側",
         "plaitRight": "右側",
-        "plaitToStarter": "接回起始結"
+        "plaitToStarter": "接回起始結",
+        "plaitTuckB1": "將 B1 繩圈從 B7 折回的繩段下方穿過。沿圖中標亮的 B1 繩段看穿繩路徑。B7 仍與 A5 相連，工作端留在 A4。"
       }
     }
   },

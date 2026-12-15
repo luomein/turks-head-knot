@@ -222,12 +222,28 @@ function handLengthening(knot) {
   const last = trace.frames.length - 1;
   const frames = [
     { end: offset + starter.end, kind: 'plaitStarter', tip: true },
-    { kind: 'plaitSetup', plait: 0 },
+    { end: offset + starter.end, kind: 'plaitSetup', tip: true, focus: offset + 1.45 },
     ...moves.map((move, i) => ({ kind: 'plaitMove', plait: i + 1, move })),
     { kind: 'plaitFree', plait: moves.length },
     { ...trace.frames[last], kind: 'plaitResult' }
   ];
   const finished = step => step === frames.length - 1;
+  // Hold out the two proposed folds and the working end without
+  // changing the starter's crossing order.
+  const holds = [{ from: 2.42, to: 3.58 }, { from: 8.42, to: 9.58 }, { from: 23.23, to: starter.end }];
+  const pull = tick => holds.reduce((lift, { from, to }) => {
+    if (tick < from || tick > to) return lift;
+    const phase = (tick - from) / (to - from);
+    return Math.sin(phase * (to === starter.end ? Math.PI / 2 : Math.PI)) ** 2;
+  }, 0);
+  const setupSegments = starter.segments.flatMap(segment => {
+    const cuts = holds.flatMap(({ from, to }) => [from, to])
+      .filter(tick => tick > segment.start && tick < segment.end).sort((a, b) => a - b);
+    const edges = [segment.start, ...cuts, segment.end];
+    return edges.slice(0, -1).map((start, i) => ({
+      ...segment, start, end: edges[i + 1], working: pull((start + edges[i + 1]) / 2) > 0
+    }));
+  });
   return {
     ...trace, frames, moves,
     visits: [...trace.visits, ...starter.visits.map(visit => ({
@@ -235,10 +251,28 @@ function handLengthening(knot) {
     }))],
     turns: [...trace.turns, ...starter.turns.map(turn => ({ ...turn, tick: turn.tick + offset }))],
     visibleAt: (tick, step) => finished(step) ? tick < offset : tick >= offset,
-    point: (tick, end, step) => finished(step) ? trace.point(tick, end, last) : starter.point(tick - offset),
-    flatPoint: tick => tick < offset ? trace.flatPoint(tick, last) : starter.flatPoint(tick - offset),
+    point(tick, end, step) {
+      if (finished(step)) return trace.point(tick, end, last);
+      const local = tick - offset;
+      const point = starter.point(local);
+      if (step === 1) {
+        const slack = pull(local);
+        point.surfaceOffset = slack * 7;
+        point.level += slack * Math.sign(point.level) * .11;
+      }
+      return point;
+    },
+    flatPoint(tick, step) {
+      if (tick < offset) return trace.flatPoint(tick, last);
+      const local = tick - offset;
+      const point = starter.flatPoint(local);
+      const scale = step === 1 ? 1 + pull(local) * .10 : 1;
+      return { ...point, x: point.x * scale, y: point.y * scale };
+    },
     segments: step => finished(step) ? trace.segments(last).map(segment => ({ ...segment, working: false }))
-      : starter.segments.map(segment => ({ ...segment, start: offset + segment.start, end: offset + segment.end }))
+      : (step === 1 ? setupSegments : starter.segments).map(segment => ({
+        ...segment, start: offset + segment.start, end: offset + segment.end
+      }))
   };
 }
 
@@ -302,7 +336,7 @@ function renderWalkthroughDiagram(raise) {
       }
       if (start < segment.end) path += arc(point, start, segment.end, 12);
       const width = segment.working ? 12 : 8;
-      const state = segment.working ? 'current' : step === 0 || raise.moves ? 'overview' : 'completed';
+      const state = segment.working ? 'current' : step === 0 || (raise.moves && !frame.tip) ? 'overview' : 'completed';
       const group = svgElement('g', { class: 'run', 'data-run-state': state }, svg);
       svgElement('path', { d: path, fill: 'none', stroke: '#28312f', 'stroke-width': width + 2 }, group);
       svgElement('path', { d: path, fill: 'none', stroke: segment.color, 'stroke-width': width }, group);
@@ -310,7 +344,8 @@ function renderWalkthroughDiagram(raise) {
     for (const turn of walkthroughTurns(raise, step)) {
       const p = point(turn.tick);
       const radius = turn.inner ? 51 : 261;
-      const x = Math.max(-241, Math.min(241, radius * Math.sin(p.angle)));
+      const endSpacing = raise.moves && frame.tip && ['A7', 'A4'].includes(turn.label) ? Math.sign(p.x) * 14 : 0;
+      const x = Math.max(-241, Math.min(241, radius * Math.sin(p.angle) + endSpacing));
       const y = -radius * Math.cos(p.angle);
       svgElement('line', { x1: p.x, y1: p.y, x2: x, y2: y, stroke: '#8a968e' }, svg);
       svgElement('text', { x, y, 'font-size': 17, 'paint-order': 'stroke', stroke: '#fffdf7', 'stroke-width': 5 }, svg)
@@ -418,7 +453,7 @@ function createKnotPreview() {
   }
 
   function projectCord(point) {
-    const offset = 4 + (step >= point.liftAtStep ? point.liftWeight * crossingLift : 0);
+    const offset = 4 + (point.surfaceOffset ?? 0) + (step >= point.liftAtStep ? point.liftWeight * crossingLift : 0);
     if (surface.value === 'cylinder') return project(point.angle, radius + offset, height * point.level * verticalSign());
     const meridian = point.level * meridianSpan * verticalSign();
     const radialOffset = tubeRadius + offset;
@@ -898,7 +933,7 @@ function createKnotPreview() {
       pitch = .22;
       return;
     }
-    const point = raise.point(frame.crossing?.tick ?? frame.end ?? currentKnot.leads, frame.end, value);
+    const point = raise.point(frame.focus ?? frame.crossing?.tick ?? frame.end ?? currentKnot.leads, frame.end, value);
     yaw = wrapped(point.angle);
     pitch = surface.value === 'torus' ? point.level * meridianSpan * verticalSign() : .22;
     pitch = Math.max(-1.25, Math.min(1.25, pitch));

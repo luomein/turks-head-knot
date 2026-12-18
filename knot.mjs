@@ -148,7 +148,14 @@ export function generateRaise(starterLeads, starterBights, direction) {
     });
   }
 
-  return { frames, point, flatPoint, visits, segments, turns, start, inwardTail };
+  function upcoming(step) {
+    const { end } = frames[step];
+    return sections.filter(section => section.end > end).map(section => ({
+      ...section, start: Math.max(section.start, end), upcoming: true
+    }));
+  }
+
+  return { frames, point, flatPoint, visits, segments, upcoming, turns, start, inwardTail };
 }
 
 // Inserting a full repeat adds 2*leads angular ticks. The two sides

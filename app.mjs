@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=raising-tail-rim-1';
+import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=raising-guides-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -347,6 +347,13 @@ function renderWalkthroughDiagram(raise) {
     const laid = tick => raise.visibleAt ? raise.visibleAt(tick, step) : tick < frame.end;
     svg.setAttribute('aria-label', walkthroughInstruction(raise, frame));
     svg.replaceChildren();
+    if (raise.upcoming) {
+      const guides = svgElement('g', { class: 'run-guides', fill: 'none', 'aria-hidden': 'true' }, svg);
+      for (const { start, end, color } of raise.upcoming(step)) {
+        svgElement('path', { class: 'upcoming', d: arc(point, start, end, 12),
+          stroke: color, 'stroke-width': 5 }, guides);
+      }
+    }
     for (const segment of raise.segments(step)) {
       let start = segment.start;
       let path = '';
@@ -674,30 +681,47 @@ function createKnotPreview() {
     else drawCylinder();
     visible = [];
     const frame = raise ? raise.frames[step] : null;
-    const segments = frame ? raise.segments(step) : null;
-    const paths = segments ? segments.map(({ start, end }) => {
+    const segments = frame ? [...raise.segments(step), ...(raise.upcoming?.(step) ?? [])] : null;
+    const paths = segments ? segments.map(({ start, end, upcoming }) => {
       const samples = Math.ceil((end - start) * 24);
       return Array.from({ length: samples + 1 }, (_, i) =>
-        raise.point(start + (end - start) * i / samples, frame.end, step));
+        raise.point(start + (end - start) * i / samples, upcoming ? raise.frames.at(-1).end : frame.end, step));
     }) : strands.slice(0, step);
     paths.forEach((strand, run) => {
       if (!strand.length) return;
       let start = projectCord(strand[0]);
+      let distance = 0;
+      const upcoming = Boolean(segments?.[run].upcoming);
       for (let i = 1; i < strand.length; i++) {
         const point = strand[i];
         const end = projectCord(point);
         const x = (start.x + end.x) / 2;
         const y = (start.y + end.y) / 2;
         const depth = (start.depth + end.depth) / 2;
-        if (depth >= surfaceDepth(ray(x, y))) visible.push({ start, end, point, x, y, depth, run });
+        if (depth >= surfaceDepth(ray(x, y))) visible.push({ start, end, point, x, y, depth, run, upcoming, distance });
+        if (upcoming) distance += Math.hypot(end.x - start.x, end.y - start.y);
         start = end;
       }
     });
-    visible.sort((a, b) => a.depth - b.depth);
+    visible.sort((a, b) => Number(b.upcoming) - Number(a.upcoming) || a.depth - b.depth);
     context.lineCap = 'butt';
     const cordSections = segments ?? runs;
     const mutedColors = cordSections.map(({ color }) => `color-mix(in srgb, ${color} 45%, #dce0d6)`);
     for (const segment of visible) {
+      if (segment.upcoming) {
+        context.save();
+        context.globalAlpha = .35;
+        context.setLineDash([4, 3]);
+        context.lineDashOffset = -segment.distance;
+        context.strokeStyle = cordSections[segment.run].color;
+        context.lineWidth = Math.max(1.5, cordWidth * view.scale * .75);
+        context.beginPath();
+        context.moveTo(segment.start.x, segment.start.y);
+        context.lineTo(segment.end.x, segment.end.y);
+        context.stroke();
+        context.restore();
+        continue;
+      }
       const muted = segments ? step > 0 && !segments[segment.run].working : selected !== -1 && selected !== segment.run;
       context.beginPath();
       const dx = segment.end.x - segment.start.x;

@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=raising-start-b-1';
+import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=raising-three-five-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -1228,7 +1228,7 @@ function updateInstructionStep(index) {
 function render(knot, direction, refreshPreview = true) {
   diagram.replaceChildren();
   table.replaceChildren();
-  const raise = topic === 'raising' ? generateRaise(knot.leads - 2, knot.bights - 2, direction)
+  const raise = topic === 'raising' ? generateRaise(raisingLeads, raisingBights, direction)
     : topic === 'lengthening' ? (knot.leads === 3 && knot.bights === 7 ? handLengthening(knot) : generateLengthening(knot)) : null;
   document.querySelector('#knots-crossing-key').hidden = Boolean(raise);
   document.querySelector('#regular-tying-help').hidden = Boolean(raise);
@@ -1442,14 +1442,17 @@ const lengthening = [
 let topic = 'basic';
 let stage = 0;
 const knotLabel = ([leads, bights]) => `${leads}L × ${bights}B`;
-const raiseSizes = (leads, bights) => ({ starter: [leads, bights], target: [leads + 2, bights + 2] });
+const raiseSizes = (leads, bights) => ({ starter: [leads, bights], target: [leads + 2, bights + (leads === 3 && bights === 5 ? 4 : 2)] });
 let raisingLeads = 3;
 let raisingBights = 2;
 const raisingBightDelta = () => raisingForm.elements.start.value === 'b' ? 1 : -1;
 
 raisingForm.elements.start.addEventListener('change', () => {
   const { leads, bights } = raisingForm.elements;
-  if (leads.validity.valid) bights.value = leads.valueAsNumber + raisingBightDelta();
+  if (raisingForm.elements.start.value === 'three-five') {
+    leads.value = 3;
+    bights.value = 5;
+  } else if (leads.validity.valid) bights.value = leads.valueAsNumber + raisingBightDelta();
   raisingIssue = '';
   showRaisingError();
 });
@@ -1464,8 +1467,11 @@ raisingForm.addEventListener('submit', event => {
   event.preventDefault();
   const { leads, bights } = raisingForm.elements;
   const count = leads.valueAsNumber;
+  const special = raisingForm.elements.start.value === 'three-five';
+  const validStarter = special ? count === 3 && bights.valueAsNumber === 5
+    : bights.valueAsNumber === count + raisingBightDelta();
   raisingIssue = !leads.validity.valid || !bights.validity.valid ? 'topics.raiseRange'
-    : bights.valueAsNumber !== count + raisingBightDelta() ? 'topics.raiseFamily' : '';
+    : !validStarter ? (special ? 'topics.raiseThreeFiveError' : 'topics.raiseFamily') : '';
   showRaisingError();
   if (raisingIssue) return;
   raisingLeads = count;
@@ -1535,7 +1541,7 @@ function showTopic(refreshKnot = true) {
   repeatPanel.hidden = isRaising;
   stages.hidden = isRaising;
   document.querySelector('#topic-stage-note').hidden = isRaising;
-  document.querySelector('#topic-guide').parentElement.hidden = isRaising && raisingLeads > 5;
+  document.querySelector('#topic-guide').parentElement.hidden = isRaising && (raisingLeads > 5 || (raisingLeads === 3 && raisingBights === 5));
   document.querySelector('#topic-guide').textContent = t(
     !isRaising && leads === 4 ? 'topics.geometryGuide' : 'topics.guide'
   );

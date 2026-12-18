@@ -173,7 +173,9 @@
         "raiseFamily": "Use one fewer bight than leads for Start A, or one more bight for Start B.",
         "raiseStart": "Starting pattern",
         "raiseStartA": "Start A · one fewer bight",
-        "raiseStartB": "Start B · one more bight"
+        "raiseStartB": "Start B · one more bight",
+        "raiseThreeFive": "3L × 5B → 5L × 9B",
+        "raiseThreeFiveError": "This walkthrough starts with 3 leads and 5 bights."
       }
     },
     "zh-TW": {
@@ -347,7 +349,9 @@
         "raiseFamily": "A 起法的反折點比圈數少一，B 起法的反折點比圈數多一。",
         "raiseStart": "起始編法",
         "raiseStartA": "A 起法 · 少一個反折點",
-        "raiseStartB": "B 起法 · 多一個反折點"
+        "raiseStartB": "B 起法 · 多一個反折點",
+        "raiseThreeFive": "3L × 5B → 5L × 9B",
+        "raiseThreeFiveError": "此圖解從 3 圈、5 個反折點開始。"
       }
     }
   },

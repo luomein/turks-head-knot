@@ -77,8 +77,9 @@ export function generateKnot(leads, bights, direction) {
 export function generateRaise(starterLeads, starterBights, direction) {
   const leads = starterLeads + 2;
   const startB = starterBights > starterLeads;
-  const knot = generateKnot(leads, starterBights + 2, direction);
-  const start = startB ? leads + 2 : leads - 1;
+  const staggered = starterLeads === 3 && starterBights === 5;
+  const knot = generateKnot(leads, starterBights + (staggered ? 4 : 2), direction);
+  const start = staggered ? 4 : startB ? leads + 2 : leads - 1;
   const wrap = 2 * knot.bights;
   const unwrap = tick => tick < start ? tick + knot.ticks : tick;
   const visits = knot.visits.map(({ tick, partner, over }) => ({
@@ -93,7 +94,7 @@ export function generateRaise(starterLeads, starterBights, direction) {
       .sort((a, b) => a.tick - b.tick);
     crossings.forEach((crossing, index) => frames.push({
       crossing: { ...crossing, earlierPass: Math.floor((crossing.partner - start) / wrap) + 1 },
-      pass, index: index + 1, count: crossings.length, end: crossing.tick + .4, kind: 'crossing', starterLeads
+      pass, index: index + 1, count: crossings.length, end: crossing.tick + .4, kind: 'crossing', starterLeads, starterBights
     }));
     frames.push({ end, pass, kind: pass === leads ? 'finished' : 'pass', starterLeads, starterBights });
   }

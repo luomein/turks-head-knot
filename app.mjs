@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=custom-raising-1';
+import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=raising-start-b-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -315,7 +315,7 @@ function walkthroughInstruction(walkthrough, frame) {
   }
   const crossing = frame.crossing;
   const key = { crossing: 'raiseCrossing', starter: 'raiseReady', pass: 'raisePassDone', finished: 'raiseDone' }[frame.kind];
-  const { starter, target } = raiseSizes(frame.starterLeads);
+  const { starter, target } = raiseSizes(frame.starterLeads, frame.starterBights);
   return t(`topics.${key}`, {
     starter: knotLabel(starter), target: knotLabel(target), nextPass: frame.pass + 1,
     pass: frame.pass, index: frame.index, count: frame.count, earlierPass: crossing?.earlierPass,
@@ -1228,7 +1228,7 @@ function updateInstructionStep(index) {
 function render(knot, direction, refreshPreview = true) {
   diagram.replaceChildren();
   table.replaceChildren();
-  const raise = topic === 'raising' ? generateRaise(knot.leads - 2, direction)
+  const raise = topic === 'raising' ? generateRaise(knot.leads - 2, knot.bights - 2, direction)
     : topic === 'lengthening' ? (knot.leads === 3 && knot.bights === 7 ? handLengthening(knot) : generateLengthening(knot)) : null;
   document.querySelector('#knots-crossing-key').hidden = Boolean(raise);
   document.querySelector('#regular-tying-help').hidden = Boolean(raise);
@@ -1442,8 +1442,17 @@ const lengthening = [
 let topic = 'basic';
 let stage = 0;
 const knotLabel = ([leads, bights]) => `${leads}L × ${bights}B`;
-const raiseSizes = leads => ({ starter: [leads, leads - 1], target: [leads + 2, leads + 1] });
+const raiseSizes = (leads, bights) => ({ starter: [leads, bights], target: [leads + 2, bights + 2] });
 let raisingLeads = 3;
+let raisingBights = 2;
+const raisingBightDelta = () => raisingForm.elements.start.value === 'b' ? 1 : -1;
+
+raisingForm.elements.start.addEventListener('change', () => {
+  const { leads, bights } = raisingForm.elements;
+  if (leads.validity.valid) bights.value = leads.valueAsNumber + raisingBightDelta();
+  raisingIssue = '';
+  showRaisingError();
+});
 let raisingIssue = '';
 
 function showRaisingError() {
@@ -1456,10 +1465,11 @@ raisingForm.addEventListener('submit', event => {
   const { leads, bights } = raisingForm.elements;
   const count = leads.valueAsNumber;
   raisingIssue = !leads.validity.valid || !bights.validity.valid ? 'topics.raiseRange'
-    : bights.valueAsNumber !== count - 1 ? 'topics.raiseFamily' : '';
+    : bights.valueAsNumber !== count + raisingBightDelta() ? 'topics.raiseFamily' : '';
   showRaisingError();
   if (raisingIssue) return;
   raisingLeads = count;
+  raisingBights = bights.valueAsNumber;
   showTopic();
 });
 
@@ -1511,7 +1521,7 @@ function drawRepeat(leads) {
 function showTopic(refreshKnot = true) {
   const isRaising = topic === 'raising';
   const example = lengthening[Number(family.value)];
-  const { starter, target } = raiseSizes(raisingLeads);
+  const { starter, target } = raiseSizes(raisingLeads, raisingBights);
   const sequence = isRaising ? [target] : [1, 2].map(repeat => [example.leads, example.start + repeat * example.leads]);
   const [leads, bights] = sequence[stage];
   const previous = isRaising ? '' : knotLabel([leads, bights - leads]);
@@ -1531,7 +1541,8 @@ function showTopic(refreshKnot = true) {
   );
   if (!isRaising) drawRepeat(leads);
   document.querySelector('#topic-guide').href = isRaising
-    ? raisingLeads === 4 ? 'https://www.youtube.com/watch?v=Q1mcKhZqdTE&t=174s' : 'https://goldenknots.com/handout7x6.pdf'
+    ? raisingBights > raisingLeads ? 'https://goldenknots.com/teaching.html'
+      : raisingLeads === 4 ? 'https://www.youtube.com/watch?v=Q1mcKhZqdTE&t=174s' : 'https://goldenknots.com/handout7x6.pdf'
     : example.guide;
   if (!isRaising) {
     document.querySelector('#topic-stage-note').textContent = t(

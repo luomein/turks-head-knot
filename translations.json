@@ -169,8 +169,11 @@
         "raiseLeads": "Starter leads",
         "raiseBights": "Starter bights",
         "raiseGenerate": "Generate raising steps",
-        "raiseRange": "Enter whole numbers from 3 to 22 for leads and 2 to 21 for bights.",
-        "raiseFamily": "This walkthrough requires one fewer bight than leads. For example, enter 6 leads and 5 bights."
+        "raiseRange": "Enter whole numbers from 3 to 22 for leads and 2 to 23 for bights.",
+        "raiseFamily": "Use one fewer bight than leads for Start A, or one more bight for Start B.",
+        "raiseStart": "Starting pattern",
+        "raiseStartA": "Start A · one fewer bight",
+        "raiseStartB": "Start B · one more bight"
       }
     },
     "zh-TW": {
@@ -340,8 +343,11 @@
         "raiseLeads": "起始圈數",
         "raiseBights": "起始反折點數",
         "raiseGenerate": "產生增寬步驟",
-        "raiseRange": "圈數請輸入 3 到 22 的整數，反折點數請輸入 2 到 21 的整數。",
-        "raiseFamily": "此增寬圖解適用於反折點比圈數少一的繩結，例如 6 圈、5 個反折點。"
+        "raiseRange": "圈數請輸入 3 到 22 的整數，反折點數請輸入 2 到 23 的整數。",
+        "raiseFamily": "A 起法的反折點比圈數少一，B 起法的反折點比圈數多一。",
+        "raiseStart": "起始編法",
+        "raiseStartA": "A 起法 · 少一個反折點",
+        "raiseStartB": "B 起法 · 多一個反折點"
       }
     }
   },

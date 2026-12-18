@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=starter-step2-1';
+import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=custom-raising-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -1420,7 +1420,8 @@ const resultTabs = createResultTabs();
 const lesson = document.querySelector('#topic-lesson');
 const stages = document.querySelector('#topic-stages');
 const family = document.querySelector('#lengthening-family');
-const raisingChoice = document.querySelector('#raising-choice');
+const raisingForm = document.querySelector('#raising-form');
+const raisingError = document.querySelector('#raising-error');
 const topicLinks = document.querySelectorAll('.topic-nav a');
 const topicsMenu = document.querySelector('#topics-menu');
 const topicsToggle = document.querySelector('#topics-toggle');
@@ -1442,11 +1443,25 @@ let topic = 'basic';
 let stage = 0;
 const knotLabel = ([leads, bights]) => `${leads}L × ${bights}B`;
 const raiseSizes = leads => ({ starter: [leads, leads - 1], target: [leads + 2, leads + 1] });
-for (const leads of [3, 5, 4]) {
-  const { starter, target } = raiseSizes(leads);
-  raisingChoice.add(new Option(`${knotLabel(starter)} → ${knotLabel(target)}`, leads));
+let raisingLeads = 3;
+let raisingIssue = '';
+
+function showRaisingError() {
+  raisingError.hidden = !raisingIssue;
+  raisingError.textContent = raisingIssue ? t(raisingIssue) : '';
 }
-raisingChoice.addEventListener('change', () => showTopic());
+
+raisingForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const { leads, bights } = raisingForm.elements;
+  const count = leads.valueAsNumber;
+  raisingIssue = !leads.validity.valid || !bights.validity.valid ? 'topics.raiseRange'
+    : bights.valueAsNumber !== count - 1 ? 'topics.raiseFamily' : '';
+  showRaisingError();
+  if (raisingIssue) return;
+  raisingLeads = count;
+  showTopic();
+});
 
 lengthening.forEach(({ leads, start }, i) => family.add(new Option(knotLabel([leads, start]), i)));
 
@@ -1496,7 +1511,7 @@ function drawRepeat(leads) {
 function showTopic(refreshKnot = true) {
   const isRaising = topic === 'raising';
   const example = lengthening[Number(family.value)];
-  const { starter, target } = raiseSizes(Number(raisingChoice.value));
+  const { starter, target } = raiseSizes(raisingLeads);
   const sequence = isRaising ? [target] : [1, 2].map(repeat => [example.leads, example.start + repeat * example.leads]);
   const [leads, bights] = sequence[stage];
   const previous = isRaising ? '' : knotLabel([leads, bights - leads]);
@@ -1504,17 +1519,19 @@ function showTopic(refreshKnot = true) {
   document.querySelector('#topic-intro').textContent = t(isRaising ? 'topics.raisingIntro' : 'topics.lengtheningIntro', {
     starter: knotLabel(starter), target: knotLabel(target)
   });
-  document.querySelector('#raising-choice-control').hidden = !isRaising;
+  raisingForm.hidden = !isRaising;
+  if (isRaising) showRaisingError();
   document.querySelector('#lengthening-family-control').hidden = isRaising;
   repeatPanel.hidden = isRaising;
   stages.hidden = isRaising;
   document.querySelector('#topic-stage-note').hidden = isRaising;
+  document.querySelector('#topic-guide').parentElement.hidden = isRaising && raisingLeads > 5;
   document.querySelector('#topic-guide').textContent = t(
     !isRaising && leads === 4 ? 'topics.geometryGuide' : 'topics.guide'
   );
   if (!isRaising) drawRepeat(leads);
   document.querySelector('#topic-guide').href = isRaising
-    ? Number(raisingChoice.value) === 4 ? 'https://www.youtube.com/watch?v=Q1mcKhZqdTE&t=174s' : 'https://goldenknots.com/handout7x6.pdf'
+    ? raisingLeads === 4 ? 'https://www.youtube.com/watch?v=Q1mcKhZqdTE&t=174s' : 'https://goldenknots.com/handout7x6.pdf'
     : example.guide;
   if (!isRaising) {
     document.querySelector('#topic-stage-note').textContent = t(

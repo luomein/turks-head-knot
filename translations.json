@@ -145,7 +145,6 @@
         "raiseTail": "Start tail",
         "raiseEnd": "Working end",
         "raisePassDone": "Pass {pass} complete. Bring the working end around to begin pass {nextPass}.",
-        "raiseChoice": "Raising sequence",
         "lengthen_starter": "This is the {bights}-bight starter. Step forward to trace the added repeat on the lengthened knot.",
         "lengthen_crossing": "Wrap {pass}. This section passes {crossing} the cord in {section}.",
         "lengthen_pass": "End of the added section on wrap {pass}. Continue around the same cord to the next wrap.",
@@ -166,7 +165,12 @@
         "plaitLeft": "left",
         "plaitRight": "right",
         "plaitToStarter": "Continues into the starter",
-        "plaitTuckB1": "Bring the B1 fold under the returning leg of B7. Follow the highlighted B1 cord through the tuck. B7 stays connected to A5, and the working end stays at A4."
+        "plaitTuckB1": "Bring the B1 fold under the returning leg of B7. Follow the highlighted B1 cord through the tuck. B7 stays connected to A5, and the working end stays at A4.",
+        "raiseLeads": "Starter leads",
+        "raiseBights": "Starter bights",
+        "raiseGenerate": "Generate raising steps",
+        "raiseRange": "Enter whole numbers from 3 to 22 for leads and 2 to 21 for bights.",
+        "raiseFamily": "This walkthrough requires one fewer bight than leads. For example, enter 6 leads and 5 bights."
       }
     },
     "zh-TW": {
@@ -312,7 +316,6 @@
         "raiseTail": "起始端",
         "raiseEnd": "工作端",
         "raisePassDone": "第 {pass} 圈完成。將工作端繞過來，開始編第 {nextPass} 圈。",
-        "raiseChoice": "增寬方式",
         "lengthen_starter": "這是 {bights} 個反折點的起始結。按下一步，即可追蹤延長後新增的循環。",
         "lengthen_crossing": "第 {pass} 圈。此段繩路在 {section} 繩段「{crossing}」。",
         "lengthen_pass": "第 {pass} 圈的新增繩段已標示完畢。沿同一股繩追蹤下一圈。",
@@ -333,7 +336,12 @@
         "plaitLeft": "左側",
         "plaitRight": "右側",
         "plaitToStarter": "接回起始結",
-        "plaitTuckB1": "將 B1 繩圈從 B7 折回的繩段下方穿過。沿圖中標亮的 B1 繩段看穿繩路徑。B7 仍與 A5 相連，工作端留在 A4。"
+        "plaitTuckB1": "將 B1 繩圈從 B7 折回的繩段下方穿過。沿圖中標亮的 B1 繩段看穿繩路徑。B7 仍與 A5 相連，工作端留在 A4。",
+        "raiseLeads": "起始圈數",
+        "raiseBights": "起始反折點數",
+        "raiseGenerate": "產生增寬步驟",
+        "raiseRange": "圈數請輸入 3 到 22 的整數，反折點數請輸入 2 到 21 的整數。",
+        "raiseFamily": "此增寬圖解適用於反折點比圈數少一的繩結，例如 6 圈、5 個反折點。"
       }
     }
   },

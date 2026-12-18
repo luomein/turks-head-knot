@@ -83,7 +83,7 @@ export function generateRaise(starterLeads, direction) {
   const visits = knot.visits.map(({ tick, partner, over }) => ({
     tick: unwrap(tick), partner: unwrap(partner), over
   }));
-  const overVisits = visits.filter(visit => visit.over);
+  const overVisits = new Map(visits.filter(visit => visit.over).map(visit => [visit.tick, visit]));
   const frames = [{ end: start + starterLeads * wrap, pass: starterLeads, kind: 'starter', starterLeads }];
   for (let pass = starterLeads + 1; pass <= leads; pass++) {
     const begin = start + (pass - 1) * wrap;
@@ -97,7 +97,10 @@ export function generateRaise(starterLeads, direction) {
     frames.push({ end, pass, kind: pass === leads ? 'finished' : 'pass', starterLeads });
   }
   function point(tick, end) {
-    const crossing = overVisits.find(v => v.tick < end && v.partner < end && Math.abs(v.tick - tick) < .88);
+    const before = overVisits.get(Math.floor(tick));
+    const after = overVisits.get(Math.ceil(tick));
+    const laid = visit => visit && visit.tick < end && visit.partner < end && Math.abs(visit.tick - tick) < .88;
+    const crossing = laid(before) ? before : laid(after) ? after : null;
     const blend = crossing ? 1 - Math.abs(tick - crossing.tick) / .88 : 0;
     return {
       angle: Math.PI - knot.point(tick).angle,

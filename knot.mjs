@@ -80,6 +80,11 @@ export function generateRaise(starterLeads, starterBights, direction) {
   const staggered = starterLeads === 3 && starterBights === 5;
   const knot = generateKnot(leads, starterBights + (staggered ? 4 : 2), direction);
   const start = staggered ? 4 : startB ? leads + 2 : leads - 1;
+  // Keep the verified crossing phase and orient the selected rim at the tail.
+  const inwardTail = !startB;
+  const rimSign = inwardTail ? -1 : 1;
+  const relabel = label => inwardTail ? (label[0] === 'A' ? 'B' : 'A') + label.slice(1) : label;
+  const runs = knot.runs.map(run => ({ ...run, label: relabel(run.label), to: relabel(run.to) }));
   const wrap = 2 * knot.bights;
   const unwrap = tick => tick < start ? tick + knot.ticks : tick;
   const visits = knot.visits.map(({ tick, partner, over }) => ({
@@ -98,6 +103,11 @@ export function generateRaise(starterLeads, starterBights, direction) {
     }));
     frames.push({ end, pass, kind: pass === leads ? 'finished' : 'pass', starterLeads, starterBights });
   }
+  function flatPoint(tick) {
+    const { angle } = knot.point(tick);
+    const radius = 156 - rimSign * 81 * Math.cos(Math.PI * tick / leads);
+    return { x: radius * Math.sin(angle), y: -radius * Math.cos(angle), angle };
+  }
   function point(tick, end) {
     const before = overVisits.get(Math.floor(tick));
     const after = overVisits.get(Math.ceil(tick));
@@ -106,21 +116,21 @@ export function generateRaise(starterLeads, starterBights, direction) {
     const blend = crossing ? 1 - Math.abs(tick - crossing.tick) / .88 : 0;
     return {
       angle: Math.PI - knot.point(tick).angle,
-      level: -.5 * Math.cos(Math.PI * tick / knot.leads),
+      level: -rimSign * .5 * Math.cos(Math.PI * tick / knot.leads),
       liftWeight: blend ** 3 * (10 - 15 * blend + 6 * blend ** 2),
       liftAtStep: 0
     };
   }
-  const cutRun = knot.runs[Math.floor(start / leads)];
+  const cutRun = runs[Math.floor(start / leads)];
   const sections = [
     { ...cutRun, start, label: null },
-    ...knot.runs.filter(run => run.start > start),
-    ...knot.runs.filter(run => run.start < cutRun.start).map(run => ({
+    ...runs.filter(run => run.start > start),
+    ...runs.filter(run => run.start < cutRun.start).map(run => ({
       ...run, start: run.start + knot.ticks, end: run.end + knot.ticks
     })),
     { ...cutRun, start: cutRun.start + knot.ticks, end: knot.ticks + start, to: null }
   ];
-  const turns = knot.runs.map(run => ({
+  const turns = runs.map(run => ({
     tick: unwrap(run.start), label: run.label, inner: run.label.startsWith('A')
   })).sort((a, b) => a.tick - b.tick);
 
@@ -138,7 +148,7 @@ export function generateRaise(starterLeads, starterBights, direction) {
     });
   }
 
-  return { frames, point, flatPoint: knot.point, visits, segments, turns, start };
+  return { frames, point, flatPoint, visits, segments, turns, start, inwardTail };
 }
 
 // Inserting a full repeat adds 2*leads angular ticks. The two sides

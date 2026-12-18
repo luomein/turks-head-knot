@@ -1,4 +1,4 @@
-import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=raising-three-five-1';
+import { generateLengthening, generateRaise, generateKnot, openLengtheningStarter, underPlaitMoves, validate } from './knot.mjs?v=raising-tail-rim-1';
 
 const dictionary = JSON.parse(document.querySelector('#translations-data').textContent);
 const languageSelect = document.querySelector('#site-language');
@@ -325,7 +325,7 @@ function walkthroughInstruction(walkthrough, frame) {
 
 function walkthroughTurns(raise, step) {
   if (raise.visibleAt) return raise.turns.filter(turn => raise.visibleAt(turn.tick, step));
-  const tail = { tick: raise.start, label: t('topics.raiseTail') };
+  const tail = { tick: raise.start, label: t('topics.raiseTail'), inner: raise.inwardTail };
   return [tail, ...raise.turns.filter(turn => turn.tick <= raise.frames[step].end)];
 }
 

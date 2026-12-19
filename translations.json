@@ -175,7 +175,7 @@
         "raiseStartA": "Start A · one fewer bight",
         "raiseStartB": "Start B · one more bight",
         "raiseThreeFive": "3L × 5B → 5L × 9B",
-        "raiseThreeFiveError": "This walkthrough starts with 3 leads and 5 bights."
+        "raiseFixedError": "This walkthrough starts with 3 leads and {bights} bights."
       }
     },
     "zh-TW": {
@@ -351,7 +351,7 @@
         "raiseStartA": "A 起法 · 少一個反折點",
         "raiseStartB": "B 起法 · 多一個反折點",
         "raiseThreeFive": "3L × 5B → 5L × 9B",
-        "raiseThreeFiveError": "此圖解從 3 圈、5 個反折點開始。"
+        "raiseFixedError": "此圖解從 3 圈、{bights} 個反折點開始。"
       }
     }
   },

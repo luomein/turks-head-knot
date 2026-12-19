@@ -74,12 +74,18 @@ export function generateKnot(leads, bights, direction) {
 
 // Each square family uses its own starting phase so the existing wraps
 // retain the signed crossing order of the smaller knot.
+const threeLeadRaises = { 5: { bights: 9, start: 4 }, 11: { bights: 19, start: 3 } };
+
+export function raiseTargetBights(leads, bights) {
+  return (leads === 3 ? threeLeadRaises[bights]?.bights : undefined) ?? bights + 2;
+}
+
 export function generateRaise(starterLeads, starterBights, direction) {
   const leads = starterLeads + 2;
   const startB = starterBights > starterLeads;
-  const staggered = starterLeads === 3 && starterBights === 5;
-  const knot = generateKnot(leads, starterBights + (staggered ? 4 : 2), direction);
-  const start = staggered ? 4 : startB ? leads + 2 : leads - 1;
+  const example = starterLeads === 3 ? threeLeadRaises[starterBights] : undefined;
+  const knot = generateKnot(leads, raiseTargetBights(starterLeads, starterBights), direction);
+  const start = example?.start ?? (startB ? leads + 2 : leads - 1);
   // Keep the verified crossing phase and orient the selected rim at the tail.
   const inwardTail = !startB;
   const rimSign = inwardTail ? -1 : 1;
